@@ -4,7 +4,6 @@ import {
   clearMyInfo,
   addSingle,
   addToAllPost,
-  addUser,
   deleteThePost,
 } from "./slice";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
@@ -108,15 +107,7 @@ export const serviceApi = createApi({
         url: `user/${id}`,
         method: "GET",
       }),
-      providesTags: ["User"],
-      async onQueryStarted(params, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled;
-          dispatch(addUser(data));
-        } catch (err) {
-          console.log(err);
-        }
-      },
+      providesTags: (result, error, id) => [{ type: "User", id }],
     }),
     searchUsers: builder.query({
       query: (query) => ({
@@ -129,7 +120,7 @@ export const serviceApi = createApi({
         url: `user/follow/${id}`,
         method: "PUT",
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: "User", id }],
+      invalidatesTags: (_result, error, id) => error ? [] : [{ type: "User", id }],
     }),
     updateProfile: builder.mutation({
       query: (data) => ({
@@ -137,7 +128,7 @@ export const serviceApi = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Me"],
+      invalidatesTags: ["Me", "User"],
     }),
 
     addPost: builder.mutation({

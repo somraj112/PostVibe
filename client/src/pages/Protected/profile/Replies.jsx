@@ -1,33 +1,20 @@
-import { Stack, Typography, useMediaQuery } from "@mui/material";
+import { useOutletContext } from "react-router-dom";
 import Comments from "../../../components/home/post/Comments";
-import { useSelector } from "react-redux";
 
 const Replies = () => {
-  const { user } = useSelector((state) => state.service);
-  const _700 = useMediaQuery("(min-width:700px)");
+  const { user } = useOutletContext();
+  const replies = (user.replies ?? []).filter(Boolean);
+
+  if (!replies.length) return <p className="pv-status pv-profile-empty">No replies yet.</p>;
+
   return (
-    <>
-      <Stack
-        flexDirection={"column"}
-        gap={2}
-        width={_700 ? "800px" : "90%"}
-        mx={"auto"}
-      >
-        {user ? (
-          user.user ? (
-            user.user.replies.length > 0 ? (
-              user.user.replies.map((e) => {
-                return <Comments key={e._id} e={e} postId={e.post} />;
-              })
-            ) : (
-              <Typography textAlign={"center"} variant="h6">
-                No Replies yet !
-              </Typography>
-            )
-          ) : null
-        ) : null}
-      </Stack>
-    </>
+    <div className="pv-feed-list">
+      {replies.map((reply) => (
+        <div key={reply._id} className="pv-feed-entry pv-profile-reply">
+          <Comments e={reply} postId={reply.post} />
+        </div>
+      ))}
+    </div>
   );
 };
 

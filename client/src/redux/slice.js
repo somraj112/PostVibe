@@ -11,7 +11,6 @@ export const serviceSlice = createSlice({
     anchorE2: null,
     darkMode: localStorage.getItem("darkMode") === "true",
     myInfo: null,
-    user: {},
     allPosts: [],
     postId: null,
     commentId: null,
@@ -46,9 +45,6 @@ export const serviceSlice = createSlice({
     },
     clearMyInfo: (state) => {
       state.myInfo = null;
-    },
-    addUser: (state, action) => {
-      state.user = action.payload;
     },
 
     addSingle: (state, action) => {
@@ -102,7 +98,6 @@ export const serviceSlice = createSlice({
       state.searchedUsers = action.payload;
     },
     logout: (state) => {
-      state.user = {};
       state.myInfo = null;
       state.allPosts = [];
       state.searchedUsers = [];
@@ -121,7 +116,6 @@ export const {
   toggleColorMode,
   addMyInfo,
   clearMyInfo,
-  addUser,
   addSingle,
   addToAllPost,
   deleteThePost,

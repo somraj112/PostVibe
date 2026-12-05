@@ -1,218 +1,102 @@
-import {
-  Avatar,
-  Button,
-  Chip,
-  Stack,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
-import { FaInstagram } from "react-icons/fa";
-import { Link, Outlet, useParams } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { editProfileModal } from "../../../redux/slice";
-import {
-  useFollowUserMutation,
-  useUserDetailsQuery,
-} from "../../../redux/service";
-import { useEffect, useState } from "react";
-import EditProfile from "../../../components/modals/EditProfile";
-import { Bounce, toast } from "react-toastify";
+import { Avatar } from "@mui/material";
 import { Helmet } from "react-helmet-async";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, NavLink, Outlet, useParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useFollowUserMutation, useUserDetailsQuery } from "../../../redux/service";
+import { editProfileModal } from "../../../redux/slice";
+import "./Profile.css";
+
+const tabs = [
+  { route: "threads", label: "Vibes" },
+  { route: "replies", label: "Replies" },
+  { route: "reposts", label: "Reposts" },
+];
 
 const ProfileLayout = () => {
+  const { id } = useParams();
+  const { myInfo } = useSelector((state) => state.service);
   const dispatch = useDispatch();
-  const params = useParams();
+  const { currentData, isFetching, isError, refetch } = useUserDetailsQuery(id, { skip: !id });
+  const [followUser, { isLoading: isFollowingRequest }] = useFollowUserMutation();
+  const user = currentData?.user;
 
-  const { data } = useUserDetailsQuery(params?.id, { skip: !params?.id });
-  const [followUser, followUserData] = useFollowUserMutation();
-
-  const { darkMode, myInfo } = useSelector((state) => state.service);
-
-  const [myAccount, setMyAccount] = useState();
-  const [isFollowing, setIsFollowing] = useState();
-
-  const _300 = useMediaQuery("(min-width:300px)");
-  const _500 = useMediaQuery("(min-width:500px)");
-  const _700 = useMediaQuery("(min-width:700px)");
-
-  const checkIsFollowing = () => {
-    if (data && myInfo) {
-      const isTrue = data.user.followers.filter((e) => e._id === myInfo._id);
-      if (isTrue.length > 0) {
-        setIsFollowing(true);
-        return;
-      }
-      setIsFollowing(false);
+  if (!user) {
+    if (isFetching) {
+      return (
+        <div className="pv-page pv-feed-skeleton" role="status" aria-label="Loading profile">
+          <span /><span /><span />
+        </div>
+      );
     }
-  };
 
-  const checkIsMyAccount = () => {
-    if (data && myInfo) {
-      const isTrue = data.user._id === myInfo._id;
-      setMyAccount(isTrue);
-    }
-  };
+    return (
+      <section className="pv-page pv-profile-empty">
+        <h1 className="pv-page-title">{isError ? "Couldn’t load this profile" : "Profile unavailable"}</h1>
+        {isError ? (
+          <button className="pv-button pv-button-outline" type="button" onClick={refetch}>Try again</button>
+        ) : (
+          <Link className="pv-button pv-button-outline" to="/search">Find people</Link>
+        )}
+      </section>
+    );
+  }
+
+  const isOwnProfile = user._id === myInfo?._id;
+  const followers = user.followers ?? [];
+  const isFollowing = followers.some((follower) => (follower?._id ?? follower) === myInfo?._id);
 
   const handleFollow = async () => {
-    if (data) {
-      await followUser(data.user._id);
+    try {
+      await followUser(user._id).unwrap();
+    } catch {
+      toast.error("Couldn’t update your follow status. Try again.");
     }
   };
-
-  const handleOpenEditModal = () => {
-    dispatch(editProfileModal(true));
-  };
-
-  useEffect(() => {
-    if (followUserData.isSuccess) {
-      toast.success(followUserData.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-    if (followUserData.isError) {
-      toast.error(followUserData.error.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-  }, [followUserData.isSuccess, followUserData.isError]);
-
-  useEffect(() => {
-    checkIsFollowing();
-    checkIsMyAccount();
-  }, [data]);
 
   return (
-    <>
-      <Helmet>
-        <title>
-          {data
-            ? data.user
-              ? data.user.userName + " | PostVibe"
-              : "PostVibe | App by Somraj Nandi"
-            : "PostVibe | App by Somraj Nandi"}
-        </title>
-      </Helmet>
-      <Stack
-        flexDirection={"column"}
-        gap={2}
-        p={2}
-        m={2}
-        width={_700 ? "800px" : "90%"}
-        mx={"auto"}
-      >
-        <Stack
-          flexDirection={"row"}
-          justifyContent={"space-between"}
-          alignItems={"center"}
-        >
-          <Stack flexDirection={"column"} gap={1}>
-            <Typography
-              variant="h2"
-              fontWeight={"bold"}
-              fontSize={_300 ? "2rem" : "1rem"}
+    <section className="pv-page pv-profile" aria-labelledby="pv-profile-name">
+      <Helmet><title>{user.userName + " | PostVibe"}</title></Helmet>
+      <div className="pv-profile-header">
+        <div className="pv-profile-cover" aria-hidden="true" />
+        <div className="pv-profile-identity">
+          <Avatar className="pv-avatar pv-profile-avatar" src={user.profilePic} alt="">
+            {user.userName?.trim().charAt(0).toUpperCase()}
+          </Avatar>
+          <div className="pv-profile-details">
+            <h1 id="pv-profile-name">{user.userName}</h1>
+            {user.bio && <p className="pv-profile-bio">{user.bio}</p>}
+            <p className="pv-profile-followers">
+              <strong>{followers.length.toLocaleString()}</strong> {followers.length === 1 ? "follower" : "followers"}
+            </p>
+          </div>
+          {isOwnProfile ? (
+            <button
+              className="pv-button pv-button-outline pv-profile-action"
+              type="button"
+              onClick={() => dispatch(editProfileModal(true))}
             >
-              {data ? (data.user ? data.user.userName : "") : ""}
-            </Typography>
-            <Stack flexDirection={"row"} alignItems={"center"} gap={1}>
-              <Typography variant="h2" fontSize={_300 ? "1rem" : "0.8rem"}>
-                {data ? (data.user ? data.user.email : "") : ""}
-              </Typography>
-              <Chip
-                label="postvibe.net"
-                size="small"
-                sx={{ fontSize: _300 ? "0.8rem" : "0.6rem" }}
-              />
-            </Stack>
-          </Stack>
-          <Avatar
-            src={data ? (data.user ? data.user.profilePic : "") : ""}
-            alt={data ? (data.user ? data.user.userName : "") : ""}
-            sx={{ width: _300 ? 60 : 40, height: _300 ? 60 : 40 }}
-          />
-        </Stack>
-        <Typography variant="subtitle2">
-          {data ? (data.user ? data.user.bio : "") : ""}
-        </Typography>
-        <Stack
-          flexDirection={"row"}
-          justifyContent={"space-between"}
-          alignItems={"center"}
-        >
-          <Typography variant="subtitle2" color={"gray"}>
-            {data
-              ? data.user
-                ? data.user.followers.length > 0
-                  ? `${data.user.followers.length} followers`
-                  : "No Followers"
-                : ""
-              : ""}
-          </Typography>
-          <FaInstagram size={_300 ? 40 : 24} />
-        </Stack>
-      </Stack>
-      <Button
-        size="large"
-        sx={{
-          color: darkMode ? "whitesmoke" : "black",
-          width: _700 ? "800px" : "90%",
-          mx: "auto",
-          textAlign: "center",
-          border: "1px solid gray",
-          borderRadius: "10px",
-          ":hover": {
-            cursor: "pointer",
-          },
-        }}
-        onClick={myAccount ? handleOpenEditModal : handleFollow}
-      >
-        {myAccount ? " Edit Profile" : isFollowing ? "unfollow" : "Follow user"}
-      </Button>
-      <Stack
-        flexDirection={"row"}
-        justifyContent={"space-evenly"}
-        my={5}
-        pb={2}
-        borderBottom={"2px solid gray"}
-        fontSize={_500 ? "1.2rem" : _300 ? "1.1rem" : "0.9rem"}
-        width={_700 ? "800px" : "90%"}
-        mx={"auto"}
-      >
-        <Link
-          to={`/profile/threads/${data?.user._id}`}
-          className={`link ${darkMode ? "mode" : ""}`}
-        >
-          Vibe 
-        </Link>
-        <Link
-          to={`/profile/replies/${data?.user._id}`}
-          className={`link ${darkMode ? "mode" : ""}`}
-        >
-          Replies
-        </Link>
-        <Link
-          to={`/profile/reposts/${data?.user._id}`}
-          className={`link ${darkMode ? "mode" : ""}`}
-        >
-          Reposts
-        </Link>
-      </Stack>
-      <Outlet />
-      <EditProfile />
-    </>
+              Edit profile
+            </button>
+          ) : (
+            <button
+              className={`pv-button pv-button-${isFollowing ? "outline" : "primary"} pv-profile-action`}
+              type="button"
+              disabled={isFollowingRequest || isFetching}
+              onClick={handleFollow}
+            >
+              {isFollowing ? "Unfollow" : "Follow"}
+            </button>
+          )}
+        </div>
+        <nav className="pv-profile-tabs" aria-label="Profile activity">
+          {tabs.map(({ route, label }) => (
+            <NavLink key={route} to={`/profile/${route}/${user._id}`}>{label}</NavLink>
+          ))}
+        </nav>
+      </div>
+      <Outlet context={{ user, isOwnProfile }} />
+    </section>
   );
 };
 

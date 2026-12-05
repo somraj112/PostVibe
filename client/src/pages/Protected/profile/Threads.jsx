@@ -1,38 +1,38 @@
-import { Stack, Typography, useMediaQuery } from "@mui/material";
+import { useDispatch } from "react-redux";
+import { useOutletContext } from "react-router-dom";
 import Post from "../../../components/home/Post";
-import { useSelector } from "react-redux";
+import { addPostModal } from "../../../redux/slice";
 
 const Threads = () => {
-  const { user } = useSelector((state) => state.service);
-  const _700 = useMediaQuery("(min-width:700px)");
+  const { user, isOwnProfile } = useOutletContext();
+  const dispatch = useDispatch();
+  const threads = (user.threads ?? []).filter(Boolean);
+
+  if (!threads.length) {
+    return (
+      <div className="pv-status pv-profile-empty">
+        <p>No Vibes yet.</p>
+        {isOwnProfile && (
+          <button
+            className="pv-button pv-button-primary"
+            type="button"
+            onClick={() => dispatch(addPostModal(true))}
+          >
+            Write your first Vibe
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <>
-      {user ? (
-        user.user ? (
-          user.user.threads.length > 0 ? (
-            <Stack
-              flexDirection={"column"}
-              gap={2}
-              mb={10}
-              width={_700 ? "800px" : "90%"}
-              mx={"auto"}
-            >
-              {user.user.threads.map((e) => {
-                return <Post key={e._id} e={e} />;
-              })}
-            </Stack>
-          ) : (
-            <Typography variant="h6" textAlign={"center"}>
-              No Vibe yet !
-            </Typography>
-          )
-        ) : (
-          ""
-        )
-      ) : (
-        ""
-      )}
-    </>
+    <div className="pv-feed-list">
+      {threads.map((post) => (
+        <div className="pv-feed-entry" key={post._id}>
+          <Post e={post} />
+        </div>
+      ))}
+    </div>
   );
 };
 

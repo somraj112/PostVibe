@@ -1,42 +1,20 @@
-import { Stack, Typography, useMediaQuery } from "@mui/material";
+import { useOutletContext } from "react-router-dom";
 import Post from "../../../components/home/Post";
-import { useSelector } from "react-redux";
 
 const Repost = () => {
-  const { user } = useSelector((state) => state.service);
-  const _700 = useMediaQuery("(min-width:700px)");
+  const { user } = useOutletContext();
+  const reposts = (user.reposts ?? []).filter(Boolean);
+
+  if (!reposts.length) return <p className="pv-status pv-profile-empty">No reposts yet.</p>;
+
   return (
-    <>
-      {user ? (
-        user.user ? (
-          user.user.reposts.length > 0 ? (
-            <Stack
-              flexDirection={"column"}
-              gap={2}
-              mb={10}
-              width={_700 ? "800px" : "90%"}
-              mx={"auto"}
-            >
-              {user.user.reposts.map((e) => {
-                return <Post key={e._id} e={e} />;
-              })}
-            </Stack>
-          ) : (
-            <Typography textAlign={"center"} variant="h6">
-              No Repost yet !
-            </Typography>
-          )
-        ) : (
-          <Typography textAlign={"center"} variant="h6">
-            No Repost yet !
-          </Typography>
-        )
-      ) : (
-        <Typography textAlign={"center"} variant="h6">
-          No Repost yet !
-        </Typography>
-      )}
-    </>
+    <div className="pv-feed-list">
+      {reposts.map((post) => (
+        <div className="pv-feed-entry" key={post._id}>
+          <Post e={post} />
+        </div>
+      ))}
+    </div>
   );
 };
 

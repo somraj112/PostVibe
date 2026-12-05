@@ -1,0 +1,113 @@
+.pv-profile-header,
+.pv-profile-empty {
+  border: 1px solid var(--pv-line);
+  border-radius: .95rem;
+  background: var(--pv-surface);
+}
+
+.pv-profile-cover {
+  height: clamp(6.5rem, 19vw, 10rem);
+  border-radius: .9rem .9rem 0 0;
+  background: url("/trees.png") center 26% / cover no-repeat,
+    #ffc66f url("/bg.jpg") center 65% / cover no-repeat;
+}
+
+.pv-profile-identity {
+  --pv-profile-avatar-size: clamp(4rem, 13vw, 5.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .5rem 1rem;
+  position: relative;
+  padding: calc(var(--pv-profile-avatar-size) / 2 + .6rem) 1.15rem 1rem;
+}
+
+.pv-profile .pv-profile-avatar.MuiAvatar-root {
+  position: absolute;
+  top: 0;
+  left: 1.15rem;
+  width: var(--pv-profile-avatar-size);
+  height: var(--pv-profile-avatar-size);
+  transform: translateY(-50%);
+  border: 3px solid var(--pv-surface);
+  font-size: 1.7rem;
+}
+
+.pv-profile-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pv-profile-details h1 {
+  font-size: clamp(1.45rem, 4vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+}
+
+.pv-profile-bio {
+  margin-top: .45rem;
+  white-space: pre-wrap;
+}
+
+.pv-profile-followers {
+  margin-top: .5rem;
+  color: var(--pv-muted);
+  font-size: .9rem;
+}
+
+.pv-profile-action {
+  white-space: nowrap;
+}
+
+.pv-profile-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-inline: 1.15rem;
+}
+
+.pv-profile-tabs a {
+  min-height: 2.75rem;
+  display: grid;
+  align-items: center;
+  border-radius: .6rem .6rem 0 0;
+  border-bottom: 2px solid transparent;
+  color: var(--pv-text);
+  text-align: center;
+  text-decoration: none;
+}
+
+.pv-profile-tabs a:hover {
+  background: var(--pv-soft);
+}
+
+.pv-profile-tabs a.active {
+  border-color: var(--pv-accent);
+  background: var(--pv-highlight);
+  color: var(--pv-accent-text);
+  font-weight: 700;
+}
+
+.pv-profile-empty {
+  margin-top: .9rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.pv-profile-reply > .MuiStack-root {
+  padding: 1rem;
+}
+
+@media (max-width: 380px) {
+  .pv-profile-identity {
+    padding-inline: .8rem;
+    column-gap: .5rem;
+  }
+
+  .pv-profile .pv-profile-avatar.MuiAvatar-root {
+    left: .8rem;
+  }
+
+  .pv-profile-tabs {
+    margin-inline: .8rem;
+  }
+}

@@ -13,10 +13,8 @@ import { useEffect, useRef, useState } from "react";
 import { RxCross2 } from "react-icons/rx";
 import { useDispatch, useSelector } from "react-redux";
 import { editProfileModal } from "../../redux/slice";
-import { useParams } from "react-router-dom";
 import {
   useUpdateProfileMutation,
-  useUserDetailsQuery,
 } from "../../redux/service";
 import Loading from "../common/Loading";
 import { Bounce, toast } from "react-toastify";
@@ -30,12 +28,10 @@ const EditProfile = () => {
   const [pic, setPic] = useState();
   const [bio, setBio] = useState();
 
-  const params = useParams();
   const imgRef = useRef();
   const dispatch = useDispatch();
 
   const [updateProfile, updateProfileData] = useUpdateProfileMutation();
-  const { refetch } = useUserDetailsQuery(params?.id, { skip: !params?.id });
 
   const handlePhoto = () => {
     imgRef.current.click();
@@ -61,7 +57,6 @@ const EditProfile = () => {
 
   useEffect(() => {
     if (updateProfileData.isSuccess) {
-      refetch();
       toast.success(updateProfileData.data.msg, {
         position: "top-center",
         autoClose: 2500,
