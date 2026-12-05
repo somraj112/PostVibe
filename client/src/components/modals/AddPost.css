@@ -1,0 +1,113 @@
+.pv-composer.MuiDialog-paper {
+  border: 1px solid var(--pv-line);
+  border-radius: 1rem;
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  box-shadow: var(--pv-shadow);
+  font-family: var(--pv-font);
+}
+
+.pv-composer-header {
+  min-height: 3.8rem;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  padding-inline: .75rem;
+  border-bottom: 1px solid var(--pv-line);
+}
+
+.pv-composer-header .MuiDialogTitle-root {
+  grid-column: 2;
+  padding: .5rem 0;
+  color: inherit;
+  font: 750 1.2rem var(--pv-font);
+  text-align: center;
+}
+
+.pv-composer-form {
+  display: grid;
+  gap: .85rem;
+  min-height: 0;
+  padding: 1rem 1.15rem 1.15rem;
+  overflow: auto;
+}
+
+.pv-composer-identity,
+.pv-composer-actions {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.pv-composer-identity strong {
+  overflow-wrap: anywhere;
+}
+
+.pv-composer-actions {
+  justify-content: space-between;
+}
+
+.pv-composer-form textarea {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+  border: 1px solid var(--pv-control-line);
+  border-radius: .75rem;
+  padding: .75rem;
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.pv-composer-form textarea::placeholder {
+  color: var(--pv-muted);
+}
+
+.pv-composer-form textarea:focus-visible {
+  outline: 2px solid var(--pv-focus);
+  outline-offset: 2px;
+}
+
+.pv-composer-preview {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.pv-composer-preview img {
+  display: block;
+  width: min(15rem, 100%);
+  max-height: 9rem;
+  border-radius: .7rem;
+  border: 1px solid var(--pv-line);
+  background: var(--pv-soft);
+  object-fit: contain;
+}
+
+.pv-composer-preview .pv-icon-button {
+  position: absolute;
+  top: .25rem;
+  right: .25rem;
+  background: var(--pv-surface);
+  color: var(--pv-accent-text);
+}
+
+.pv-composer-error {
+  color: var(--pv-accent-text);
+  font-size: .9rem;
+}
+
+.pv-composer .pv-icon-button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.pv-composer.MuiDialog-paperFullScreen {
+  border: 0;
+  border-radius: 0;
+}
+
+.pv-composer.MuiDialog-paperFullScreen .pv-composer-form {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}

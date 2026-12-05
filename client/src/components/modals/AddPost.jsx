@@ -1,183 +1,151 @@
-import {
-  Avatar,
-  Box,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
-import { RxCross2 } from "react-icons/rx";
-import { FaImages } from "react-icons/fa";
+import { Avatar, Dialog, DialogTitle, useMediaQuery } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
+import { FiImage, FiX } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
-import { addPostModal } from "../../redux/slice";
+import { toast } from "react-toastify";
 import { useAddPostMutation } from "../../redux/service";
-import Loading from "../common/Loading";
-import { Bounce, toast } from "react-toastify";
+import { addPostModal } from "../../redux/slice";
+import "./AddPost.css";
 
 const AddPost = () => {
-  const { openAddPostModal, myInfo } = useSelector((state) => state.service);
-
-  const [addNewPost, addNewPostData] = useAddPostMutation();
-
-  const _700 = useMediaQuery("(min-width:700px)");
-  const _500 = useMediaQuery("(min-width:500px)");
-  const _300 = useMediaQuery("(min-width:300px)");
-
-  const [text, setText] = useState();
-  const [media, setMedia] = useState();
-
-  const mediaRef = useRef();
+  const { openAddPostModal, myInfo, darkMode } = useSelector((state) => state.service);
+  const [addPost, { isLoading }] = useAddPostMutation();
+  const isMobile = useMediaQuery("(max-width:599px)");
   const dispatch = useDispatch();
-
-  const handleClose = () => {
-    dispatch(addPostModal(false));
-  };
-
-  const handleMediaRef = () => {
-    mediaRef.current.click();
-  };
-
-  const handlePost = async () => {
-    const data = new FormData();
-    if (text) {
-      data.append("text", text);
-    }
-    if (media) {
-      data.append("media", media);
-    }
-    await addNewPost(data);
-  };
+  const fileInput = useRef(null);
+  const [text, setText] = useState("");
+  const [media, setMedia] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState("");
+  const canPost = Boolean(text.trim() || media);
 
   useEffect(() => {
-    if (addNewPostData.isSuccess) {
-      setText();
-      setMedia();
+    if (!media || !openAddPostModal) return;
+
+    const url = URL.createObjectURL(media);
+    setPreview({ media, url });
+
+    return () => URL.revokeObjectURL(url);
+  }, [media, openAddPostModal]);
+
+  const close = () => {
+    if (!isLoading) {
+      setError("");
+      setPreview(null);
       dispatch(addPostModal(false));
-      toast.success(addNewPostData.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
     }
-    if (addNewPostData.isError) {
-      toast.error(addNewPostData.error.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
+  };
+
+  const selectMedia = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (file.type && !file.type.startsWith("image/")) {
+      setError("Choose an image to attach to your Vibe.");
+      return;
     }
-  }, [addNewPostData.isSuccess, addNewPostData.isError]);
+
+    setMedia(file);
+    setError("");
+  };
+
+  const publish = async (event) => {
+    event.preventDefault();
+    if (!canPost || isLoading) return;
+
+    const data = new FormData();
+    if (text.trim()) data.append("text", text.trim());
+    if (media) data.append("media", media);
+
+    setError("");
+    try {
+      await addPost(data).unwrap();
+      setText("");
+      setMedia(null);
+      setPreview(null);
+      dispatch(addPostModal(false));
+      toast.success("Vibe posted.");
+    } catch {
+      setError("Couldn’t publish your Vibe. Your draft is still here. Try again.");
+    }
+  };
 
   return (
-    <>
-      <Dialog
-        open={openAddPostModal}
-        onClose={handleClose}
-        fullWidth
-        fullScreen={_700 ? false : true}
-      >
-        {addNewPostData?.isLoading ? (
-          <Stack height={"60vh"}>
-            <Loading />
-          </Stack>
-        ) : (
-          <>
-            <Box
-              position={"absolute"}
-              top={20}
-              right={20}
-              onClick={handleClose}
+    <Dialog
+      open={openAddPostModal}
+      onClose={close}
+      fullScreen={isMobile}
+      fullWidth
+      maxWidth="sm"
+      aria-labelledby="pv-composer-title"
+      PaperProps={{
+        className: "pv-composer",
+        "data-pv-theme": darkMode ? "dark" : "light",
+      }}
+    >
+      <div className="pv-composer-header">
+        <DialogTitle id="pv-composer-title">New Vibe</DialogTitle>
+        <button
+          type="button"
+          className="pv-icon-button"
+          aria-label="Close composer"
+          disabled={isLoading}
+          onClick={close}
+        >
+          <FiX />
+        </button>
+      </div>
+      <form className="pv-composer-form" aria-busy={isLoading} onSubmit={publish}>
+        <div className="pv-composer-identity">
+          <Avatar className="pv-avatar" src={myInfo?.profilePic} alt="">
+            {myInfo?.userName?.trim().charAt(0).toUpperCase()}
+          </Avatar>
+          <strong>{myInfo?.userName}</strong>
+        </div>
+        <textarea
+          autoFocus
+          rows={4}
+          aria-label="Write your Vibe"
+          placeholder="Start a Vibe…"
+          value={text}
+          disabled={isLoading}
+          onChange={(event) => setText(event.target.value)}
+        />
+        {preview && preview.media === media && (
+          <figure className="pv-composer-preview">
+            <img src={preview.url} alt="Selected image preview" />
+            <button
+              type="button"
+              className="pv-icon-button"
+              aria-label="Remove image"
+              disabled={isLoading}
+              onClick={() => {
+                setMedia(null);
+                setPreview(null);
+              }}
             >
-              <RxCross2 size={28} className="image-icon" />
-            </Box>
-            <DialogTitle textAlign={"center"} mb={5}>
-              New Vibe Post...
-            </DialogTitle>
-            <DialogContent>
-              <Stack flexDirection={"row"} gap={2} mb={5}>
-                <Avatar
-                  src={myInfo ? myInfo.profilePic : ""}
-                  alt={myInfo ? myInfo.userName : ""}
-                />
-                <Stack>
-                  <Typography
-                    variant="h6"
-                    fontWeight={"bold"}
-                    fontSize={"1rem"}
-                  >
-                    {myInfo ? myInfo.userName : ""}
-                  </Typography>
-                  <textarea
-                    cols={_500 ? 40 : 25}
-                    rows={2}
-                    className="text1"
-                    placeholder="Start a Vibe Post..."
-                    autoFocus
-                    onChange={(e) => setText(e.target.value)}
-                  />
-                  {media ? (
-                    <img
-                      src={URL.createObjectURL(media)}
-                      alt=""
-                      id="url-img"
-                      width={_500 ? 300 : _300 ? 200 : 100}
-                      height={_500 ? 300 : _300 ? 200 : 100}
-                    />
-                  ) : null}
-                  <FaImages
-                    size={28}
-                    className="image-icon"
-                    onClick={handleMediaRef}
-                  />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="file-input"
-                    ref={mediaRef}
-                    onChange={(e) => setMedia(e.target.files[0])}
-                  />
-                </Stack>
-              </Stack>
-              <Stack
-                flexDirection={"row"}
-                justifyContent={"space-between"}
-                alignItems={"center"}
-              >
-                <Typography variant="h6" fontSize={"1rem"} color={"gray"}>
-                  Anyone can reply
-                </Typography>
-                <Button
-                  size="large"
-                  sx={{
-                    bgcolor: "GrayText",
-                    color: "white",
-                    borderRadius: "10px",
-                    ":hover": { bgcolor: "gray", cursor: "pointer" },
-                  }}
-                  onClick={handlePost}
-                >
-                  Post
-                </Button>
-              </Stack>
-            </DialogContent>
-          </>
+              <FiX />
+            </button>
+          </figure>
         )}
-      </Dialog>
-    </>
+        {error && <p className="pv-composer-error" role="alert">{error}</p>}
+        <div className="pv-composer-actions">
+          <input hidden ref={fileInput} type="file" accept="image/*" onChange={selectMedia} />
+          <button
+            className="pv-button pv-button-outline"
+            type="button"
+            disabled={isLoading}
+            onClick={() => fileInput.current?.click()}
+          >
+            <FiImage aria-hidden="true" /> {media ? "Change image" : "Add image"}
+          </button>
+          <button className="pv-button pv-button-primary" disabled={!canPost || isLoading} type="submit">
+            {isLoading ? "Posting…" : "Post"}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 };
 

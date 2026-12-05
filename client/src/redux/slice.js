@@ -52,7 +52,7 @@ export const serviceSlice = createSlice({
       let uniqueArr = new Set();
       let uniquePosts = updatedArr.filter((e) => {
         if (!uniqueArr.has(e._id)) {
-          uniqueArr.add(e);
+          uniqueArr.add(e._id);
           return true;
         }
         return false;

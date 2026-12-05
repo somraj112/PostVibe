@@ -138,7 +138,7 @@ export const serviceApi = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Post"],
+      invalidatesTags: (_result, error) => error ? [] : ["Post", "User"],
       async onQueryStarted(params, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
