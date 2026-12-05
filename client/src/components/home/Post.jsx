@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useLikePostMutation, useRepostMutation } from "../../redux/service";
 import { addPostId, toggleMyMenu } from "../../redux/slice";
+import { getVideoPosterUrl } from "./videoPoster";
 import "./Post.css";
 
 const formatTime = (timestamp) => {
@@ -41,6 +42,7 @@ const Post = ({ e: post, isDetail = false }) => {
   const replyCount = post.comments?.length ?? 0;
   const isLiked = likes.some((item) => (item?._id ?? item) === myInfo?._id);
   const isReposted = myInfo?.reposts?.some((item) => (item?._id ?? item) === postId);
+  const videoPoster = post.mediaType === "video" ? getVideoPosterUrl(post.media) : undefined;
   const postPath = `/post/${postId}`;
   const profilePath = adminId && `/profile/threads/${adminId}`;
 
@@ -124,7 +126,8 @@ const Post = ({ e: post, isDetail = false }) => {
             src={post.media}
             controls
             playsInline
-            preload="none"
+            poster={videoPoster}
+            preload={videoPoster ? "none" : "metadata"}
             aria-label="Video attached to this Vibe"
           />
         ) : isDetail ? (
