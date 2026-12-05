@@ -1,0 +1,147 @@
+.pv-loader {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-content: center;
+  justify-items: center;
+  row-gap: .3rem;
+  width: 100%;
+  height: 100%;
+  padding: .5rem;
+  background: var(--pv-bg);
+  color: var(--pv-accent-text);
+  font-family: var(--pv-font);
+  text-align: center;
+}
+
+.pv-loader--screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  gap: .85rem;
+  padding: 1.25rem;
+}
+
+.pv-loader-brand {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: clamp(1.8rem, 5vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+
+.pv-loader-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100%, 10rem, 28vh);
+  aspect-ratio: 2.35 / 1;
+  border: 1px solid var(--pv-line);
+  border-radius: .65rem;
+  background: #ffce80 url("/bg.jpg") center top / cover no-repeat;
+}
+
+.pv-loader--screen .pv-loader-scene {
+  width: min(78vw, 31rem);
+  border-radius: clamp(.9rem, 3vw, 1.5rem);
+}
+
+.pv-loader-ride {
+  position: absolute;
+  inset: 0;
+  transform: translateX(26%);
+  animation: pv-loader-ride 7s linear infinite;
+}
+
+.pv-loader-cyclist {
+  position: absolute;
+  bottom: 6%;
+  left: 0;
+  display: block;
+  width: 29%;
+  height: auto;
+  transform: scaleX(-1);
+  animation: pv-loader-turn 7s steps(1, end) infinite;
+}
+
+.pv-loader-leaf {
+  position: absolute;
+  width: 4%;
+  height: auto;
+  opacity: .85;
+  animation: pv-loader-drift var(--leaf-duration) ease-in-out var(--leaf-delay) infinite;
+}
+
+.pv-loader-leaf--one {
+  top: 25%;
+  left: 22%;
+  --leaf-duration: 4.5s;
+  --leaf-delay: -1.1s;
+}
+
+.pv-loader-leaf--two {
+  top: 22%;
+  left: 65%;
+  --leaf-duration: 5.3s;
+  --leaf-delay: -2.5s;
+}
+
+.pv-loader-leaf--three {
+  top: 13%;
+  left: 86%;
+  --leaf-duration: 6s;
+  --leaf-delay: -1.8s;
+}
+
+.pv-loader-label {
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.pv-loader--screen .pv-loader-label {
+  font-size: 1.2rem;
+}
+
+.pv-loader-dot {
+  width: .43rem;
+  height: .43rem;
+  border-radius: 50%;
+  background: #cf6e23;
+  animation: pv-loader-dot 1.8s ease-in-out infinite;
+}
+
+.pv-loader--screen .pv-loader-dot {
+  width: .6rem;
+  height: .6rem;
+}
+
+@keyframes pv-loader-ride {
+  0%, 100% { transform: translateX(26%); }
+  28% { transform: translateX(101%); }
+  78% { transform: translateX(-31%); }
+}
+
+@keyframes pv-loader-turn {
+  0%, 78%, 100% { transform: scaleX(-1); }
+  28% { transform: scaleX(1); }
+}
+
+@keyframes pv-loader-drift {
+  0% { transform: translate(35%, -80%) rotate(-25deg); opacity: 0; }
+  20%, 72% { opacity: .9; }
+  100% { transform: translate(-170%, 330%) rotate(105deg); opacity: 0; }
+}
+
+@keyframes pv-loader-dot {
+  0%, 100% { transform: translateX(-.9rem); }
+  50% { transform: translateX(.9rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-loader-ride,
+  .pv-loader-cyclist,
+  .pv-loader-leaf,
+  .pv-loader-dot {
+    animation: none;
+  }
+}

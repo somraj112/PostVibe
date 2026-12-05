@@ -100,7 +100,7 @@ const EditProfile = () => {
       >
         {updateProfileData.isLoading ? (
           <Stack height={"60vh"}>
-            <Loading />
+            <Loading label="Saving profile…" />
           </Stack>
         ) : (
           <>

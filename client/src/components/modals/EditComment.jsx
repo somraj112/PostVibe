@@ -80,7 +80,7 @@ const EditComment = () => {
       >
         {editCommentData?.isLoading ? (
           <Stack height={"20vh"}>
-            <Loading />
+            <Loading label="Saving comment…" />
           </Stack>
         ) : (
           <>

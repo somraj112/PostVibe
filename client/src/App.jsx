@@ -48,7 +48,7 @@ const App = () => {
   });
 
   if (hasSession && !myInfo && (isLoading || isFetching)) {
-    return <Loading />;
+    return <Loading fullScreen />;
   }
   return (
     <Box minHeight="100vh" className={darkMode ? "mode" : ""}>

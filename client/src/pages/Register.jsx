@@ -84,7 +84,7 @@ const Register = () => {
     loginData.isLoading ||
     googleLoginData.isLoading
   ) {
-    return <Loading />;
+    return <Loading fullScreen />;
   }
 
   return (
