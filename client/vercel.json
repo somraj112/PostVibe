@@ -1,13 +1,21 @@
 {
-  "headers": [
+  "routes": [
     {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Cross-Origin-Opener-Policy",
-          "value": "same-origin-allow-popups"
-        }
-      ]
+      "src": "/.*",
+      "headers": { "Cross-Origin-Opener-Policy": "same-origin-allow-popups" },
+      "continue": true
+    },
+    { "handle": "filesystem" },
+    {
+      "src": "^/(?:(?:search|post/[^/]+|profile(?:/(?:threads|replies|reposts)/[^/]+)?)/?)?$",
+      "methods": ["GET", "HEAD"],
+      "dest": "/index.html"
+    },
+    {
+      "src": "^/(?!api(?:/|$)|assets(?:/|$)|[.]well-known(?:/|$)).*$",
+      "methods": ["GET", "HEAD"],
+      "status": 404,
+      "dest": "/index.html"
     }
   ]
 }

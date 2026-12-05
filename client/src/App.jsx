@@ -47,31 +47,26 @@ const App = () => {
     refetchOnMountOrArgChange: true,
   });
 
-  if (hasSession && !myInfo && (isLoading || isFetching)) {
-    return <Loading fullScreen />;
-  }
+  const checkingSession = hasSession && !myInfo && (isLoading || isFetching);
+  const appLayout = checkingSession ? <Loading fullScreen /> : myInfo ? <ProtectedLayout /> : <Register />;
   return (
     <Box minHeight="100vh" className={darkMode ? "mode" : ""}>
       <BrowserRouter
         future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
       >
         <Routes>
-          {!myInfo && !isLoading && <Route path="/*" element={<Register />} />}
-
-          {myInfo && (
-            <Route path="/" element={<ProtectedLayout />}>
-              <Route index element={<Home />} />
-              <Route path="post/:id" element={<SinglePost />} />
-              <Route path="search" element={<Search />} />
-              <Route path="profile" element={<ProfileLayout />}>
-                <Route path="threads/:id" element={<Threads />} />
-                <Route path="replies/:id" element={<Replies />} />
-                <Route path="reposts/:id" element={<Repost />} />
-              </Route>
+          <Route path="/" element={appLayout}>
+            <Route index element={<Home />} />
+            <Route path="post/:id" element={<SinglePost />} />
+            <Route path="search" element={<Search />} />
+            <Route path="profile" element={<ProfileLayout />}>
+              <Route path="threads/:id" element={<Threads />} />
+              <Route path="replies/:id" element={<Replies />} />
+              <Route path="reposts/:id" element={<Repost />} />
             </Route>
-          )}
+          </Route>
 
-          <Route path="*" element={<Error />} />
+          <Route path="*" element={<Error darkMode={darkMode} signedIn={Boolean(myInfo)} />} />
         </Routes>
       </BrowserRouter>
     </Box>

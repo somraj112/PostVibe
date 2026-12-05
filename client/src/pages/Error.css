@@ -1,0 +1,180 @@
+.pv-missing {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1.15rem, 5vw, 4rem);
+  background: radial-gradient(ellipse at 80% 20%, var(--pv-soft), var(--pv-bg) 64%);
+  color: var(--pv-text);
+  font: 1rem/1.55 var(--pv-font);
+}
+
+.pv-missing-inner {
+  width: min(100%, 69rem);
+}
+
+.pv-missing-brand {
+  margin-bottom: clamp(1.25rem, 4vw, 2.75rem);
+}
+
+.pv-missing-brand:focus-visible {
+  outline: 2px solid var(--pv-focus);
+  outline-offset: 4px;
+}
+
+.pv-missing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(1.75rem, 5.5vw, 5rem);
+}
+
+.pv-missing-code {
+  color: var(--pv-accent-text);
+  font-size: clamp(4.5rem, 10.5vw, 9rem);
+  font-weight: 850;
+  letter-spacing: -.09em;
+  line-height: .86;
+}
+
+.pv-missing h1 {
+  margin-top: .85rem;
+  max-width: 12ch;
+  font-size: clamp(2.15rem, 4.2vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.03;
+}
+
+.pv-missing h1:focus {
+  outline: none;
+}
+
+.pv-missing-description {
+  max-width: 35ch;
+  margin-top: 1rem;
+  color: var(--pv-muted);
+  font-size: clamp(.98rem, 1.6vw, 1.15rem);
+}
+
+.pv-missing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: 1.55rem;
+}
+
+.pv-missing-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1.13;
+  border: 1px solid var(--pv-line);
+  border-radius: clamp(1rem, 3vw, 2rem);
+  background: #ffd180 url("/bg.jpg") 42% center / cover no-repeat;
+  box-shadow: var(--pv-shadow);
+}
+
+.pv-missing-cyclist {
+  position: absolute;
+  z-index: 1;
+  left: 12%;
+  bottom: 25%;
+  width: 47%;
+  height: auto;
+  transform: scaleX(-1);
+}
+
+.pv-missing-sign {
+  position: absolute;
+  right: 9%;
+  bottom: 19%;
+  width: 23%;
+  height: 40%;
+}
+
+.pv-missing-sign::before {
+  content: "";
+  position: absolute;
+  inset: 0 43%;
+  border-radius: 1rem;
+  background: #813a27;
+  box-shadow: inset -.16rem 0 #5e281e;
+  transform: rotate(-5deg);
+}
+
+.pv-missing-sign span,
+.pv-missing-sign::after {
+  position: absolute;
+  inset-inline: 0;
+  height: 25%;
+  border-radius: .35rem;
+}
+
+.pv-missing-sign span {
+  top: 16%;
+  background: #9b412c;
+  clip-path: polygon(0 0, 79% 0, 100% 50%, 79% 100%, 0 100%);
+  transform: rotate(-9deg);
+}
+
+.pv-missing-sign::after {
+  content: "";
+  top: 42%;
+  background: #b25630;
+  clip-path: polygon(21% 0, 100% 0, 100% 100%, 21% 100%, 0 50%);
+  transform: rotate(7deg);
+}
+
+.pv-missing-leaf {
+  position: absolute;
+  z-index: 2;
+  width: 5%;
+  height: auto;
+  animation: pv-missing-leaf 6s ease-in-out infinite alternate;
+}
+
+.pv-missing-leaf--one {
+  top: 26%;
+  left: 15%;
+}
+
+.pv-missing-leaf--two {
+  top: 23%;
+  right: 21%;
+  animation-delay: -2s;
+}
+
+.pv-missing-leaf--three {
+  top: 43%;
+  left: 57%;
+  animation-delay: -4s;
+}
+
+@keyframes pv-missing-leaf {
+  from { transform: translate(-20%, -50%) rotate(-15deg); }
+  to { transform: translate(125%, 85%) rotate(25deg); }
+}
+
+@media (max-width: 660px) {
+  .pv-missing-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pv-missing-scene {
+    aspect-ratio: 1.7;
+  }
+
+  .pv-missing-cyclist {
+    left: 19%;
+    width: 38%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-missing-leaf {
+    animation: none;
+  }
+}
