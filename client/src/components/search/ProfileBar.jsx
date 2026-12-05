@@ -1,71 +1,49 @@
-import {
-  Avatar,
-  Button,
-  Stack,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
-import { useSelector } from "react-redux";
+import { Avatar } from "@mui/material";
 import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useFollowUserMutation } from "../../redux/service";
 
-const ProfileBar = ({ e }) => {
-  const { darkMode } = useSelector((state) => state.service);
-  const _700 = useMediaQuery("(min-width:700px)");
+const ProfileBar = ({ user, viewerId, isRefreshing }) => {
+  const [followUser, { isLoading }] = useFollowUserMutation();
+  const followers = user.followers ?? [];
+  const isFollowing = followers.some((follower) => (follower?._id ?? follower) === viewerId);
+  const profilePath = `/profile/threads/${user._id}`;
+
+  const handleFollow = async () => {
+    try {
+      await followUser(user._id).unwrap();
+    } catch {
+      toast.error("Couldn’t update your follow status. Try again.");
+    }
+  };
 
   return (
-    <>
-      <Stack
-        flexDirection={"row"}
-        justifyContent={"space-between"}
-        px={1}
-        py={2}
-        mx={"auto"}
-        boxShadow={"5px 5px 5px gray"}
-        width={_700 ? "80%" : "90%"}
-        maxWidth={"700px"}
-        borderRadius={"15px"}
-        sx={{ ":hover": { cursor: "pointer" } }}
-      >
-        <Stack flexDirection={"row"} gap={2}>
-          <Avatar src={e ? e.profilePic : ""} alt={e ? e.userName : ""} />
-          <Stack flexDirection={"column"}>
-            <Link to={`/profile/threads/${e._id}`} className="link">
-              <Typography
-                variant="h6"
-                fontWeight={"bold"}
-                fontSize={_700 ? "1rem" : "0.9rem"}
-              >
-                {e ? e.userName : ""}
-              </Typography>
-            </Link>
-            <Typography
-              variant="caption"
-              fontSize={_700 ? "1.1rem" : "0.75rem"}
-              color={"gray"}
-            >
-              {e ? e.bio : ""}
-            </Typography>
-            <Typography variant="caption" fontSize={_700 ? "1rem" : "0.9rem"}>
-              {e ? e.followers.length : 0} followers
-            </Typography>
-          </Stack>
-        </Stack>
-        <Link to={`/profile/threads/${e._id}`} className="link">
-          <Button
-            size="medium"
-            sx={{
-              border: "1px solid gray",
-              color: darkMode ? "whitesmoke" : "black",
-              borderRadius: "10px",
-              p: 2,
-              height: 40,
-            }}
-          >
-            Follow
-          </Button>
-        </Link>
-      </Stack>
-    </>
+    <li className="pv-search-result">
+      <Link className="pv-search-profile" to={profilePath}>
+        <Avatar className="pv-avatar" src={user.profilePic} alt="">
+          {user.userName?.trim().charAt(0).toUpperCase()}
+        </Avatar>
+        <span className="pv-search-identity">
+          <strong>{user.userName}</strong>
+          {user.bio && <span className="pv-search-bio">{user.bio}</span>}
+          <span className="pv-search-followers">
+            {followers.length.toLocaleString()} {followers.length === 1 ? "follower" : "followers"}
+          </span>
+        </span>
+      </Link>
+      {user._id !== viewerId && (
+        <button
+          className={`pv-button pv-button-${isFollowing ? "outline" : "primary"}`}
+          type="button"
+          aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${user.userName}`}
+          disabled={isLoading || isRefreshing}
+          onClick={handleFollow}
+        >
+          {isFollowing ? "Unfollow" : "Follow"}
+        </button>
+      )}
+    </li>
   );
 };
+
 export default ProfileBar;

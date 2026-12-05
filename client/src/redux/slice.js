@@ -15,7 +15,6 @@ export const serviceSlice = createSlice({
     postId: null,
     commentId: null,
     commentText: null,
-    searchedUsers: [],
   },
   reducers: {
     addPostModal: (state, action) => {
@@ -94,13 +93,9 @@ export const serviceSlice = createSlice({
       state.commentText = action.payload;
     },
 
-    addToSearchedUsers: (state, action) => {
-      state.searchedUsers = action.payload;
-    },
     logout: (state) => {
       state.myInfo = null;
       state.allPosts = [];
-      state.searchedUsers = [];
     },
   },
 });
@@ -119,7 +114,6 @@ export const {
   addSingle,
   addToAllPost,
   deleteThePost,
-  addToSearchedUsers,
   addCommentId,
   addCommentText,
   logout,

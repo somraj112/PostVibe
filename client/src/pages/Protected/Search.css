@@ -1,0 +1,99 @@
+.pv-search-form {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .25rem .35rem;
+  border: 1px solid var(--pv-control-line);
+  border-radius: .8rem;
+  background: var(--pv-surface);
+}
+
+.pv-search-form:focus-within {
+  border-color: var(--pv-focus);
+}
+
+.pv-search-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: .55rem;
+  padding-inline: .25rem;
+  background: transparent;
+  color: var(--pv-text);
+  font: inherit;
+}
+
+.pv-search-form input::placeholder {
+  color: var(--pv-muted);
+}
+
+.pv-search-form input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.pv-search-status {
+  margin-top: .8rem;
+  border: 1px solid var(--pv-line);
+  border-radius: .85rem;
+  background: var(--pv-surface);
+  overflow-wrap: anywhere;
+}
+
+.pv-search-people {
+  margin-top: 1.35rem;
+}
+
+.pv-search-people h2 {
+  margin-bottom: .65rem;
+  font-size: 1.15rem;
+}
+
+.pv-search-results {
+  display: grid;
+  gap: .65rem;
+  list-style: none;
+}
+
+.pv-search-result {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .7rem;
+  border: 1px solid var(--pv-line);
+  border-radius: .85rem;
+  background: var(--pv-surface);
+}
+
+.pv-search-profile {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  color: var(--pv-text);
+  text-decoration: none;
+}
+
+.pv-search-profile:hover strong {
+  color: var(--pv-accent-text);
+  text-decoration: underline;
+}
+
+.pv-search-identity {
+  min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.pv-search-bio,
+.pv-search-followers {
+  color: var(--pv-muted);
+  font-size: .86rem;
+}
+
+.pv-search-bio {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}

@@ -14,7 +14,7 @@ export const serviceApi = createApi({
     credentials: "include",
   }),
   keepUnusedDataFor: 60 * 60 * 24 * 7,
-  tagTypes: ["Post", "User", "Me"],
+  tagTypes: ["Post", "User", "SearchUser", "Me"],
   endpoints: (builder) => ({
     signin: builder.mutation({
       query: (data) => ({
@@ -111,16 +111,17 @@ export const serviceApi = createApi({
     }),
     searchUsers: builder.query({
       query: (query) => ({
-        url: `users/search/${query}`,
+        url: `users/search/${encodeURIComponent(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))}`,
         method: "GET",
       }),
+      providesTags: (result) => (result?.users ?? []).map(({ _id }) => ({ type: "SearchUser", id: _id })),
     }),
     followUser: builder.mutation({
       query: (id) => ({
         url: `user/follow/${id}`,
         method: "PUT",
       }),
-      invalidatesTags: (_result, error, id) => error ? [] : [{ type: "User", id }],
+      invalidatesTags: (_result, error, id) => error ? [] : [{ type: "User", id }, { type: "SearchUser", id }],
     }),
     updateProfile: builder.mutation({
       query: (data) => ({
@@ -128,7 +129,7 @@ export const serviceApi = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Me", "User"],
+      invalidatesTags: ["Me", "User", "SearchUser"],
     }),
 
     addPost: builder.mutation({
@@ -248,7 +249,7 @@ export const {
   useMyInfoQuery,
   useLogoutMeMutation,
   useUserDetailsQuery,
-  useLazySearchUsersQuery,
+  useSearchUsersQuery,
   useAllPostQuery,
   useFollowUserMutation,
   useAddCommentMutation,
