@@ -1,102 +1,82 @@
-import { Stack, TextField } from "@mui/material";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { toast } from "react-toastify";
 import Post from "../../components/home/Post";
 import Comments from "../../components/home/post/Comments";
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { useSelector } from "react-redux";
 import { useAddCommentMutation, useSinglePostQuery } from "../../redux/service";
-import { Bounce, toast } from "react-toastify";
+import "./SinglePost.css";
 
 const SinglePost = () => {
-  const { darkMode } = useSelector((state) => state.service);
-  const params = useParams();
-
+  const { id } = useParams();
+  const { hash } = useLocation();
   const [comment, setComment] = useState("");
+  const input = useRef(null);
+  const { currentData, isFetching, isError, refetch } = useSinglePostQuery(id);
+  const [addComment, { isLoading }] = useAddCommentMutation();
+  const post = currentData?.post;
 
-  const { data, refetch } = useSinglePostQuery(params?.id);
-  const [addComment, addCommentData] = useAddCommentMutation();
+  useEffect(() => {
+    if (hash !== "#comment" || !post?._id) return;
+    input.current?.focus();
+  }, [hash, post?._id]);
 
-  const handleAddComment = async (e) => {
-    if (data && e.key === "Enter") {
-      const info = {
-        id: data.post._id,
-        text: comment,
-      };
-      await addComment(info);
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!comment.trim() || isLoading) return;
+    try {
+      await addComment({ id, text: comment.trim() }).unwrap();
+      setComment("");
+    } catch {
+      toast.error("Couldn’t send your reply. Try again.");
     }
   };
 
-  useEffect(() => {
-    if (addCommentData.isSuccess) {
-      setComment();
-      refetch();
-      toast.success(addCommentData.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-    if (addCommentData.isError) {
-      toast.error(addCommentData.error.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-  }, [addCommentData.isSuccess, addCommentData.isError]);
-
   return (
-    <>
-      <Stack flexDirection={"column"} my={5} gap={2}>
-        <Post e={data?.post} />
-        <Stack flexDirection={"column"} gap={2} width={"80%"} mx={"auto"}>
-          {data
-            ? data.post?.comments?.length > 0
-              ? data.post.comments.map((e) => {
-                  return <Comments key={e._id} e={e} postId={data?.post._id} />;
-                })
-              : null
-            : null}
-        </Stack>
-        <TextField
-          variant="outlined"
-          autoFocus
-          placeholder="Comment here..."
-          id="comment"
-          sx={{
-            width: "50%",
-            mx: "auto",
-            my: 5,
-            p: 1,
-            input: {
-              color: darkMode ? "whitesmoke" : "black",
-              "&::placeholder": {
-                color: darkMode ? "whitesmoke" : "gray",
-                opacity: 1,
-              },
-            },
-            "& .MuiOutlinedInput-root": {
-              "& fieldset": {
-                borderColor: "gray",
-              },
-            },
-          }}
-          onChange={(e) => setComment(e.target.value)}
-          onKeyUp={handleAddComment}
-          value={comment ? comment : ""}
-        />
-      </Stack>
-    </>
+    <section className="pv-page pv-vibe" aria-labelledby="pv-vibe-title">
+      <h1 className="pv-page-title" id="pv-vibe-title">Vibe</h1>
+      {post ? (
+        <>
+          <Post e={post} isDetail />
+          <form className="pv-reply-form" onSubmit={submit}>
+            <input
+              id="comment"
+              ref={input}
+              type="text"
+              aria-label="Write a reply"
+              placeholder="Write a reply…"
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+              disabled={isLoading}
+            />
+            <button className="pv-button pv-button-primary" type="submit" disabled={isLoading || !comment.trim()}>
+              {isLoading ? "Sending…" : "Reply"}
+            </button>
+          </form>
+          {post.comments?.length > 0 && (
+            <div className="pv-feed-list" aria-label="Replies">
+              {post.comments.map((reply) => (
+                <div key={reply._id} className="pv-feed-entry">
+                  <Comments e={reply} postId={id} />
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      ) : isFetching ? (
+        <div className="pv-feed-skeleton" role="status" aria-label="Loading Vibe">
+          <span /><span /><span />
+        </div>
+      ) : (
+        <div className="pv-status">
+          <p>{isError ? "Couldn’t load this Vibe." : "This Vibe is unavailable."}</p>
+          {isError ? (
+            <button className="pv-button pv-button-outline" type="button" onClick={refetch}>Try again</button>
+          ) : (
+            <Link className="pv-button pv-button-outline" to="/">Back to the feed</Link>
+          )}
+        </div>
+      )}
+    </section>
   );
 };
 

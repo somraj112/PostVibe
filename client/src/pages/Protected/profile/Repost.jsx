@@ -10,9 +10,7 @@ const Repost = () => {
   return (
     <div className="pv-feed-list">
       {reposts.map((post) => (
-        <div className="pv-feed-entry" key={post._id}>
-          <Post e={post} />
-        </div>
+        <Post key={post._id} e={post} />
       ))}
     </div>
   );

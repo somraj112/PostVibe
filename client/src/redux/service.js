@@ -3,8 +3,12 @@ import {
   addMyInfo,
   clearMyInfo,
   addSingle,
+  applyPostLike,
   addToAllPost,
   deleteThePost,
+  markPostReposted,
+  setFeedPostLike,
+  updateFeedPost,
 } from "./slice";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
 export const serviceApi = createApi({
@@ -107,7 +111,13 @@ export const serviceApi = createApi({
         url: `user/${id}`,
         method: "GET",
       }),
-      providesTags: (result, error, id) => [{ type: "User", id }],
+      providesTags: (result, _error, id) => {
+        const posts = [...(result?.user?.threads ?? []), ...(result?.user?.reposts ?? [])];
+        return [
+          { type: "User", id },
+          ...posts.filter((post) => post?._id).map((post) => ({ type: "Post", id: post._id })),
+        ];
+      },
     }),
     searchUsers: builder.query({
       query: (query) => ({
@@ -175,53 +185,93 @@ export const serviceApi = createApi({
         url: `post/${id}`,
         method: "DELETE",
       }),
-      async onQueryStarted(params, { dispatch, queryFulfilled }) {
+      invalidatesTags: (_result, error, id) => error ? [] : [{ type: "Post", id }, "User"],
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
         try {
-          const { data } = await queryFulfilled;
-          dispatch(deleteThePost(data));
-        } catch (err) {
-          console.log(err);
+          await queryFulfilled;
+          dispatch(deleteThePost(id));
+        } catch {
+          // The menu presents the mutation error.
         }
       },
     }),
     likePost: builder.mutation({
-      query: (id) => ({
+      query: ({ id }) => ({
         url: `post/like/${id}`,
         method: "PUT",
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: "Post", id }],
+      invalidatesTags: (_result, error, { id }) => error ? [] : [{ type: "Post", id }],
+      async onQueryStarted({ id, liked }, { dispatch, getState, queryFulfilled }) {
+        const userId = getState().service.myInfo?._id;
+        if (!userId) return;
+
+        dispatch(setFeedPostLike({ id, userId, liked }));
+        const detailPatch = dispatch(serviceApi.util.updateQueryData("singlePost", id, (result) => {
+          if (result.post) applyPostLike(result.post, userId, liked);
+        }));
+        const profileIds = serviceApi.util.selectCachedArgsForQuery(getState(), "userDetails");
+        const profilePatches = profileIds.map((profileId) => (
+          dispatch(serviceApi.util.updateQueryData("userDetails", profileId, ({ user }) => {
+            const posts = [...(user?.threads ?? []), ...(user?.reposts ?? [])];
+            posts.filter((post) => post?._id === id).forEach((post) => applyPostLike(post, userId, liked));
+          }))
+        ));
+
+        try {
+          await queryFulfilled;
+        } catch {
+          if (getState().service.myInfo?._id !== userId) return;
+          dispatch(setFeedPostLike({ id, userId, liked: !liked }));
+          detailPatch.undo();
+          profilePatches.forEach((patch) => patch.undo());
+        }
+      },
     }),
     singlePost: builder.query({
       query: (id) => ({
         url: `post/${id}`,
         method: "GET",
       }),
-      providesTags: (result, error, { id }) => [{ type: "Post", id }],
+      providesTags: (_result, _error, id) => [{ type: "Post", id }],
+      async onQueryStarted(_id, { dispatch, queryFulfilled }) {
+        try {
+          const { data: { post } } = await queryFulfilled;
+          if (post) dispatch(updateFeedPost(post));
+        } catch {
+          // The detail page presents the query error.
+        }
+      },
     }),
     repost: builder.mutation({
       query: (id) => ({
         url: `repost/${id}`,
         method: "PUT",
       }),
-      invalidatesTags: ["User"],
+      invalidatesTags: (_result, error) => error ? [] : ["User"],
+      async onQueryStarted(id, { dispatch, getState, queryFulfilled }) {
+        const userId = getState().service.myInfo?._id;
+        try {
+          await queryFulfilled;
+          dispatch(markPostReposted({ id, userId }));
+        } catch {
+          // The card presents the mutation error.
+        }
+      },
     }),
-
     addComment: builder.mutation({
       query: ({ id, ...data }) => ({
         url: `comment/${id}`,
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["User"],
+      invalidatesTags: (_result, error, { id }) => error ? [] : [{ type: "Post", id }, "User"],
     }),
     deleteComment: builder.mutation({
       query: ({ postId, id }) => ({
         url: `comment/${postId}/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: (result, error, { postId }) => [
-        { type: "Post", id: postId },
-      ],
+      invalidatesTags: (_result, error, { postId }) => error ? [] : [{ type: "Post", id: postId }, "User"],
     }),
     editPost: builder.mutation({
       query: ({ id, data }) => ({
@@ -229,7 +279,18 @@ export const serviceApi = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: (result, error, { id }) => [{ type: "Post", id }],
+      invalidatesTags: (_result, error, { id }) => error ? [] : [{ type: "Post", id }],
+      async onQueryStarted(_args, { dispatch, queryFulfilled }) {
+        try {
+          const { data: { updatedPost } } = await queryFulfilled;
+          if (updatedPost) {
+            const { _id, text, media } = updatedPost;
+            dispatch(updateFeedPost({ _id, text, media }));
+          }
+        } catch {
+          // The edit dialog presents the mutation error.
+        }
+      },
     }),
     editComment: builder.mutation({
       query: ({ id, text }) => ({

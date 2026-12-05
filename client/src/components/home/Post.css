@@ -1,0 +1,158 @@
+.pv-post {
+  min-width: 0;
+  padding: .9rem;
+  border: 1px solid var(--pv-line);
+  border-radius: .9rem;
+  background: var(--pv-surface);
+}
+
+.pv-post-header {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.pv-post-author {
+  min-width: 0;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+  color: var(--pv-text);
+  font-weight: 750;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+a.pv-post-author:hover {
+  color: var(--pv-accent-text);
+  text-decoration: underline;
+}
+
+.pv-post time {
+  flex-shrink: 0;
+  color: var(--pv-muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-post-body {
+  min-width: 0;
+  margin-left: calc(40px + .65rem);
+}
+
+.pv-post-text {
+  display: block;
+  color: var(--pv-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.pv-post-media {
+  display: block;
+  margin-top: .7rem;
+  border-radius: .7rem;
+}
+
+.pv-post-image {
+  display: block;
+  width: 100%;
+  max-height: 29rem;
+  border-radius: .7rem;
+  background: var(--pv-soft);
+  object-fit: contain;
+}
+
+.pv-post-body > .pv-post-image {
+  margin-top: .7rem;
+}
+
+.pv-post-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: .4rem 0 -.2rem -.45rem;
+}
+
+.pv-post-action {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .35rem;
+  padding-inline: .45rem;
+  border: 0;
+  border-radius: .6rem;
+  background: transparent;
+  color: var(--pv-muted);
+  font: inherit;
+  font-size: .88rem;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pv-post-action svg {
+  font-size: 1.12rem;
+}
+
+.pv-post-action:hover:not(:disabled) {
+  background: var(--pv-highlight);
+  color: var(--pv-accent-text);
+}
+
+.pv-post-action[aria-pressed="true"],
+.pv-post-action.pv-post-reposted {
+  color: var(--pv-accent-text);
+  font-weight: 700;
+}
+
+.pv-post-action:disabled {
+  cursor: default;
+}
+
+.pv-post-action.pv-post-reposted {
+  background: var(--pv-soft);
+}
+
+.pv-post-share {
+  margin-left: auto;
+}
+
+@media (max-width: 420px) {
+  .pv-post {
+    padding: .75rem;
+  }
+
+  .pv-post-body {
+    margin: .45rem 0 0;
+  }
+
+  .pv-post-header {
+    gap: .45rem;
+  }
+}
+
+.pv-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  padding: .8rem;
+}
+
+.pv-comment-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pv-comment-text p {
+  white-space: pre-wrap;
+}
+
+.pv-comment time {
+  padding-top: .15rem;
+  color: var(--pv-muted);
+  font-size: .78rem;
+  white-space: nowrap;
+}

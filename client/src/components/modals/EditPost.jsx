@@ -20,7 +20,9 @@ import { Bounce, toast } from "react-toastify";
 
 const EditPost = () => {
   const { openEditPostModal, myInfo, postId } = useSelector((state) => state.service);
-  const { data: postData } = useSinglePostQuery(postId, { skip: !postId });
+  const { currentData: postData, isFetching } = useSinglePostQuery(postId, {
+    skip: !postId || !openEditPostModal,
+  });
 
   const [editPost, editPostData] = useEditPostMutation();
 
@@ -100,7 +102,7 @@ const EditPost = () => {
         fullWidth
         fullScreen={_700 ? false : true}
       >
-        {editPostData?.isLoading ? (
+        {editPostData.isLoading || (isFetching && !postData) ? (
           <Stack height={"60vh"}>
             <Loading />
           </Stack>

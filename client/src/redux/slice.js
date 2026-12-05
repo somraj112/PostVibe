@@ -1,5 +1,15 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+export const applyPostLike = (post, userId, liked) => {
+  const likes = post.likes ?? [];
+  const hasLike = likes.some((item) => (item?._id ?? item) === userId);
+  if (liked === hasLike) return;
+
+  post.likes = liked
+    ? [...likes, userId]
+    : likes.filter((item) => (item?._id ?? item) !== userId);
+};
+
 export const serviceSlice = createSlice({
   name: "service",
   initialState: {
@@ -78,10 +88,27 @@ export const serviceSlice = createSlice({
       });
       state.allPosts = existingPosts;
     },
-    deleteThePost: (state, action) => {
-      let postArr = [...state.allPosts];
-      let newArr = postArr.filter((e) => e._id !== state.postId);
-      state.allPosts = newArr;
+    updateFeedPost: (state, { payload: update }) => {
+      const post = state.allPosts.find((item) => item._id === update._id);
+      if (!post) return;
+      post.text = update.text;
+      post.media = update.media;
+      if (update.comments) post.comments = update.comments;
+      if (update.likes) post.likes = update.likes;
+    },
+    deleteThePost: (state, { payload: id }) => {
+      state.allPosts = state.allPosts.filter((post) => post._id !== id);
+    },
+    setFeedPostLike: (state, { payload: { id, userId, liked } }) => {
+      const post = state.allPosts.find((item) => item._id === id);
+      if (post) applyPostLike(post, userId, liked);
+    },
+    markPostReposted: (state, { payload: { id, userId } }) => {
+      if (!userId || state.myInfo?._id !== userId) return;
+      const reposts = state.myInfo.reposts ?? [];
+      if (!reposts.some((item) => (item?._id ?? item) === id)) {
+        state.myInfo.reposts = [...reposts, id];
+      }
     },
     addPostId: (state, action) => {
       state.postId = action.payload;
@@ -114,6 +141,9 @@ export const {
   addSingle,
   addToAllPost,
   deleteThePost,
+  updateFeedPost,
+  setFeedPostLike,
+  markPostReposted,
   addCommentId,
   addCommentText,
   logout,

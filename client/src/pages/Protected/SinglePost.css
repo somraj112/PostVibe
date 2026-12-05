@@ -1,0 +1,24 @@
+.pv-reply-form {
+  display: flex;
+  gap: .65rem;
+  margin-top: .8rem;
+  padding: .7rem;
+  border: 1px solid var(--pv-line);
+  border-radius: .85rem;
+  background: var(--pv-surface);
+}
+
+.pv-reply-form input {
+  flex: 1;
+  min-width: 0;
+  padding: .45rem .6rem;
+  border: 1px solid var(--pv-control-line);
+  border-radius: .6rem;
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  font: inherit;
+}
+
+.pv-reply-form input::placeholder {
+  color: var(--pv-muted);
+}

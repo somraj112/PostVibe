@@ -238,16 +238,6 @@ a.pv-button-primary:hover,
   background: var(--pv-surface);
 }
 
-.pv-feed-entry > .MuiStack-root {
-  width: auto;
-  border: 0;
-  box-shadow: none;
-}
-
-.pv-feed-entry > .MuiStack-root:hover {
-  box-shadow: none;
-}
-
 .pv-feed-skeleton {
   display: grid;
   gap: .7rem;

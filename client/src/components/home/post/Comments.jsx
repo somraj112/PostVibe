@@ -1,157 +1,71 @@
-import {
-  Avatar,
-  Menu,
-  MenuItem,
-  Stack,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
-import { useEffect, useState } from "react";
-import { IoIosMore } from "react-icons/io";
-import { useSelector } from "react-redux";
-import {
-  useDeleteCommentMutation,
-  useSinglePostQuery,
-} from "../../../redux/service";
-import { Bounce, toast } from "react-toastify";
-import { FaBedPulse } from "react-icons/fa6";
-import { useDispatch } from "react-redux";
-import {
-  addCommentId,
-  addCommentText,
-  editCommentModal,
-} from "../../../redux/slice";
+import { Avatar, Menu, MenuItem } from "@mui/material";
+import dayjs from "dayjs";
+import { useState } from "react";
+import { FiMoreHorizontal } from "react-icons/fi";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import { useDeleteCommentMutation } from "../../../redux/service";
+import { addCommentId, addCommentText, editCommentModal } from "../../../redux/slice";
 
-const Comments = ({ e, postId }) => {
-  const { darkMode, myInfo } = useSelector((state) => state.service);
-
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [isAdmin, setIsAdmin] = useState();
-
-  const _700 = useMediaQuery("(min-width:700px)");
-
+const Comments = ({ e: reply, postId }) => {
+  const viewerId = useSelector((state) => state.service.myInfo?._id);
+  const [anchor, setAnchor] = useState(null);
+  const [deleteComment, { isLoading }] = useDeleteCommentMutation();
   const dispatch = useDispatch();
+  const author = reply.admin;
+  const name = author?.userName || "Deleted user";
+  const isOwner = author?._id === viewerId;
 
-  const [deleteComment, deleteCommentData] = useDeleteCommentMutation();
-  const { refetch } = useSinglePostQuery(postId);
-
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
-
-  const handleDeleteComment = async () => {
-    const info = {
-      postId,
-      id: e?._id,
-    };
-    await deleteComment(info);
-    handleClose();
-    refetch();
-  };
-
-  const handleEditComment = () => {
-    handleClose();
-    dispatch(addCommentId(e._id));
-    dispatch(addCommentText(e.text));
-    dispatch(editCommentModal(true));
-  };
-
-  const checkIsAdmin = () => {
-    if (e && myInfo && e.admin) {
-      if (e.admin._id === myInfo._id) {
-        setIsAdmin(true);
-        return;
-      }
+  const remove = async () => {
+    setAnchor(null);
+    try {
+      await deleteComment({ postId, id: reply._id }).unwrap();
+      toast.success("Reply deleted.");
+    } catch (error) {
+      toast.error(error?.data?.msg || "Couldn’t delete the reply. Try again.");
     }
-    setIsAdmin(false);
   };
-
-  useEffect(() => {
-    checkIsAdmin();
-  }, []);
-
-  useEffect(() => {
-    if (deleteCommentData.isSuccess) {
-      toast.success(deleteCommentData.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-    if (deleteCommentData.isError) {
-      toast.error(deleteCommentData.error.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-  }, [deleteCommentData.isSuccess, deleteCommentData.isError]);
 
   return (
-    <>
-      <Stack
-        flexDirection={"row"}
-        justifyContent={"space-between"}
-        px={2}
-        pb={4}
-        borderBottom={"1px solid gray"}
-        mx={"auto"}
-        width={"90%"}
-      >
-        <Stack flexDirection={"row"} gap={_700 ? 2 : 1}>
-          <Avatar
-            src={e?.admin ? e.admin.profilePic : ""}
-            alt={e?.admin ? e.admin.userName : ""}
-          />
-          <Stack flexDirection={"column"}>
-            <Typography variant="h6" fontWeight={"bold"} fontSize={"0.9rem"}>
-              {e?.admin ? e.admin.userName : "Deleted User"}
-            </Typography>
-            <Typography variant="subtitle2" fontSize={"0.9rem"}>
-              {e ? e.text : ""}
-            </Typography>
-          </Stack>
-        </Stack>
-        <Stack
-          flexDirection={"row"}
-          gap={1}
-          alignItems={"center"}
-          color={darkMode ? "white" : "GrayText"}
-          fontSize={"0.9rem"}
-        >
-          <p>24min</p>
-          {isAdmin ? (
-            <IoIosMore
-              size={_700 ? 28 : 20}
-              className="image-icon"
-              onClick={(e) => setAnchorEl(e.currentTarget)}
-            />
-          ) : (
-            <IoIosMore size={_700 ? 28 : 20} className="image-icon" />
-          )}
-        </Stack>
-      </Stack>
-      <Menu
-        anchorEl={anchorEl}
-        open={anchorEl !== null ? true : false}
-        onClose={handleClose}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
-      >
-        <MenuItem onClick={handleEditComment}>Edit</MenuItem>
-        <MenuItem onClick={handleDeleteComment}>Delete</MenuItem>
-      </Menu>
-    </>
+    <article className="pv-comment">
+      <Avatar className="pv-avatar" src={author?.profilePic} alt="">
+        {name.trim().charAt(0).toUpperCase()}
+      </Avatar>
+      <div className="pv-comment-text">
+        <strong>{name}</strong>
+        <p>{reply.text}</p>
+      </div>
+      {reply.createdAt && dayjs(reply.createdAt).isValid() && (
+        <time dateTime={reply.createdAt}>{dayjs(reply.createdAt).format("DD MMM YYYY")}</time>
+      )}
+      {isOwner && (
+        <>
+          <button
+            className="pv-icon-button"
+            type="button"
+            aria-label="Reply options"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(anchor)}
+            disabled={isLoading}
+            onClick={(event) => setAnchor(event.currentTarget)}
+          >
+            <FiMoreHorizontal />
+          </button>
+          <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+            <MenuItem onClick={() => {
+              setAnchor(null);
+              dispatch(addCommentId(reply._id));
+              dispatch(addCommentText(reply.text));
+              dispatch(editCommentModal(true));
+            }}>
+              Edit
+            </MenuItem>
+            <MenuItem onClick={remove}>Delete</MenuItem>
+          </Menu>
+        </>
+      )}
+    </article>
   );
 };
+
 export default Comments;

@@ -93,10 +93,6 @@
   text-align: center;
 }
 
-.pv-profile-reply > .MuiStack-root {
-  padding: 1rem;
-}
-
 @media (max-width: 380px) {
   .pv-profile-identity {
     padding-inline: .8rem;

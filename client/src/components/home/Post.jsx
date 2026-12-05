@@ -1,102 +1,165 @@
-import { Stack, Typography, useMediaQuery } from "@mui/material";
-import { IoIosMore } from "react-icons/io";
-import PostOne from "./post/PostOne";
-import PostTwo from "./post/PostTwo";
-import { useDispatch, useSelector } from "react-redux";
-import { addPostId, toggleMyMenu } from "../../redux/slice";
-import { useEffect, useState } from "react";
+import { Avatar } from "@mui/material";
 import dayjs from "dayjs";
-import relativeTime from "dayjs/plugin/relativeTime";
+import { FaHeart } from "react-icons/fa6";
+import { FiHeart, FiMessageCircle, FiMoreHorizontal, FiRepeat, FiShare } from "react-icons/fi";
+import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useLikePostMutation, useRepostMutation } from "../../redux/service";
+import { addPostId, toggleMyMenu } from "../../redux/slice";
+import "./Post.css";
 
-dayjs.extend(relativeTime);
+const formatTime = (timestamp) => {
+  const date = dayjs(timestamp);
+  const minutes = Math.max(0, dayjs().diff(date, "minute"));
+  if (minutes < 1) return "Now";
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h`;
+  if (minutes < 10080) return `${Math.floor(minutes / 1440)}d`;
+  return date.format("DD MMM YYYY");
+};
 
-const Post = ({ e }) => {
-  const { darkMode, myInfo } = useSelector((state) => state.service);
-
-  const [isAdmin, setIsAdmin] = useState();
-
-  const _300 = useMediaQuery("(min-width:300px)");
-  const _400 = useMediaQuery("(min-width:400px)");
-  const _700 = useMediaQuery("(min-width:700px)");
-
+const Post = ({ e: post, isDetail = false }) => {
+  const { myInfo, anchorE2, postId: menuPostId } = useSelector((state) => state.service);
   const dispatch = useDispatch();
+  const postId = post?._id;
+  const [likePost, { isLoading: isLiking }] = useLikePostMutation({
+    fixedCacheKey: postId ? `like-${postId}` : undefined,
+  });
+  const [repost, { isLoading: isReposting }] = useRepostMutation({
+    fixedCacheKey: postId ? `repost-${postId}` : undefined,
+  });
 
-  const handleOpenMenu = (event) => {
-    dispatch(addPostId(e._id));
-    dispatch(toggleMyMenu(event.currentTarget));
+  if (!postId) return null;
+
+  const adminId = post.admin?._id ?? post.admin;
+  const isOwner = Boolean(adminId && adminId === myInfo?._id);
+  const author = isOwner ? myInfo : post.admin;
+  const name = author?.userName || "Deleted user";
+  const likes = post.likes ?? [];
+  const likesCount = likes.length;
+  const replyCount = post.comments?.length ?? 0;
+  const isLiked = likes.some((item) => (item?._id ?? item) === myInfo?._id);
+  const isReposted = myInfo?.reposts?.some((item) => (item?._id ?? item) === postId);
+  const postPath = `/post/${postId}`;
+  const profilePath = adminId && `/profile/threads/${adminId}`;
+
+  const toggleLike = async () => {
+    try {
+      await likePost({ id: postId, liked: !isLiked }).unwrap();
+    } catch {
+      toast.error("Couldn’t update your like. Try again.");
+    }
   };
 
-  const time =
-    dayjs().diff(e?.createdAt, "day") > 7
-      ? dayjs(e?.createdAt).format("DD MMM YYYY")
-      : dayjs(e?.createdAt)
-          .fromNow()
-          .replace("minutes", "m")
-          .replace("minute", "m")
-          .replace("hours", "h")
-          .replace("hour", "h")
-          .replace("days", "d")
-          .replace("day", "d")
-          .replace("ago", "");
-
-  const checkIsAdmin = () => {
-    if (e?.admin?._id === myInfo._id) {
-      setIsAdmin(true);
-      return;
+  const handleRepost = async () => {
+    try {
+      await repost(postId).unwrap();
+      toast.success("Vibe reposted.");
+    } catch (error) {
+      toast.error(error?.data?.msg || "Couldn’t repost this Vibe. Try again.");
     }
-    setIsAdmin(false);
   };
 
-  useEffect(() => {
-    if (e && myInfo) {
-      checkIsAdmin();
+  const share = async () => {
+    const url = new URL(postPath, window.location.origin).href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "PostVibe", url });
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
     }
-  }, [e, myInfo]);
+
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Vibe link copied.");
+    } catch {
+      toast.error("Couldn’t share this Vibe.");
+    }
+  };
 
   return (
-    <>
-      <Stack
-        flexDirection={"row"}
-        justifyContent={"space-between"}
-        borderBottom={"3px solid gray"}
-        p={_700 ? 2 : _400 ? 1 : "5px"}
-        mx={"auto"}
-        width={_700 ? "70%" : _300 ? "90%" : "100%"}
-        sx={{
-          ":hover": {
-            cursor: "pointer",
-            boxShadow: _700 ? "10px 10px 10px gray" : "",
-          },
-          transition: "all ease-in-out 0.3s",
-        }}
-      >
-        <Stack flexDirection={"row"} gap={_700 ? 2 : 1}>
-          <PostOne e={e} />
-          <PostTwo e={e} />
-        </Stack>
-        <Stack
-          flexDirection={"row"}
-          justifyContent={"center"}
-          gap={1}
-          fontSize={"1rem"}
-        >
-          <Typography
-            variant="caption"
-            color={darkMode ? "white" : "GrayText"}
-            fontSize={"1rem"}
-            position={"relative"}
-            top={2}
+    <article className="pv-post">
+      <header className="pv-post-header">
+        <Avatar className="pv-avatar pv-post-avatar" src={author?.profilePic} alt="">
+          {name.trim().charAt(0).toUpperCase()}
+        </Avatar>
+        {profilePath ? (
+          <Link className="pv-post-author" to={profilePath}>{name}</Link>
+        ) : (
+          <strong className="pv-post-author">{name}</strong>
+        )}
+        {post.createdAt && dayjs(post.createdAt).isValid() && (
+          <time dateTime={post.createdAt} title={dayjs(post.createdAt).format("DD MMM YYYY, HH:mm")}>
+            {formatTime(post.createdAt)}
+          </time>
+        )}
+        {isOwner && (
+          <button
+            className="pv-icon-button pv-post-menu"
+            type="button"
+            aria-label="Post options"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(anchorE2 && menuPostId === postId)}
+            onClick={(event) => {
+              dispatch(addPostId(postId));
+              dispatch(toggleMyMenu(event.currentTarget));
+            }}
           >
-            {time}
-          </Typography>
-          {isAdmin ? (
-            <IoIosMore size={_700 ? 28 : 20} onClick={handleOpenMenu} />
-          ) : (
-            <IoIosMore size={_700 ? 28 : 20} />
-          )}
-        </Stack>
-      </Stack>
-    </>
+            <FiMoreHorizontal />
+          </button>
+        )}
+      </header>
+      <div className="pv-post-body">
+        {post.text && (isDetail ? (
+          <p className="pv-post-text">{post.text}</p>
+        ) : (
+          <Link className="pv-post-text" to={postPath}>{post.text}</Link>
+        ))}
+        {post.media && (isDetail ? (
+          <img className="pv-post-image" src={post.media} alt="Image attached to this Vibe" decoding="async" />
+        ) : (
+          <Link className="pv-post-media" to={postPath} aria-label="Open Vibe with image">
+            <img className="pv-post-image" src={post.media} alt="" loading="lazy" decoding="async" />
+          </Link>
+        ))}
+        <div className="pv-post-actions">
+          <button
+            className="pv-post-action"
+            type="button"
+            aria-label={`Like Vibe, ${likesCount} ${likesCount === 1 ? "like" : "likes"}`}
+            aria-pressed={isLiked}
+            disabled={isLiking}
+            onClick={toggleLike}
+          >
+            {isLiked ? <FaHeart aria-hidden="true" /> : <FiHeart aria-hidden="true" />}
+            <span aria-hidden="true">{likesCount}</span>
+          </button>
+          <Link
+            className="pv-post-action"
+            to={`${postPath}#comment`}
+            aria-label={`Reply, ${replyCount} ${replyCount === 1 ? "reply" : "replies"}`}
+          >
+            <FiMessageCircle aria-hidden="true" />
+            <span aria-hidden="true">{replyCount}</span>
+          </Link>
+          <button
+            className={`pv-post-action${isReposted ? " pv-post-reposted" : ""}`}
+            type="button"
+            aria-label={isReposted ? "Vibe reposted" : "Repost Vibe"}
+            disabled={isReposting || isReposted}
+            onClick={handleRepost}
+          >
+            <FiRepeat aria-hidden="true" />
+          </button>
+          <button className="pv-post-action pv-post-share" type="button" aria-label="Share Vibe" onClick={share}>
+            <FiShare aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </article>
   );
 };
 

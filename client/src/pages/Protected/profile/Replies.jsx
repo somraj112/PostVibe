@@ -10,7 +10,7 @@ const Replies = () => {
   return (
     <div className="pv-feed-list">
       {replies.map((reply) => (
-        <div key={reply._id} className="pv-feed-entry pv-profile-reply">
+        <div key={reply._id} className="pv-feed-entry">
           <Comments e={reply} postId={reply.post} />
         </div>
       ))}
