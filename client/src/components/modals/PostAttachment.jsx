@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { FiImage, FiVideo, FiX } from "react-icons/fi";
-
+import { toast } from "react-toastify";
 import { validatePostAttachment } from "./postAttachmentUtils";
 
 const PostAttachment = ({ attachment, onChange, existing, disabled, children }) => {
   const imageInput = useRef(null);
   const videoInput = useRef(null);
   const [preview, setPreview] = useState(null);
-  const [error, setError] = useState("");
   const [failedPreview, setFailedPreview] = useState(null);
   const file = attachment?.file;
 
@@ -26,11 +25,10 @@ const PostAttachment = ({ attachment, onChange, existing, disabled, children }) 
 
     const validation = validatePostAttachment(nextFile, type);
     if (validation) {
-      setError(validation);
+      toast.error(validation);
       return;
     }
 
-    setError("");
     setFailedPreview(null);
     onChange({ file: nextFile, type });
   };
@@ -63,10 +61,7 @@ const PostAttachment = ({ attachment, onChange, existing, disabled, children }) 
                 className="pv-icon-button"
                 aria-label={isVideo ? "Remove video" : "Remove image"}
                 disabled={disabled}
-                onClick={() => {
-                  setError("");
-                  onChange(null);
-                }}
+                onClick={() => onChange(null)}
               >
                 <FiX />
               </button>
@@ -77,7 +72,6 @@ const PostAttachment = ({ attachment, onChange, existing, disabled, children }) 
       {cannotPreview && attachment && (
         <p className="pv-composer-hint">Your browser can’t preview this file. You can still upload it.</p>
       )}
-      {error && <p className="pv-composer-error" role="alert">{error}</p>}
       <div className="pv-composer-actions">
         <div className="pv-composer-attachment-actions">
           <input hidden ref={imageInput} type="file" accept="image/*" onChange={(event) => select("image", event)} />
@@ -100,7 +94,6 @@ const PostAttachment = ({ attachment, onChange, existing, disabled, children }) 
             className="pv-button pv-button-outline"
             type="button"
             disabled={disabled}
-            aria-describedby="pv-post-video-limit"
             onClick={() => videoInput.current?.click()}
           >
             <FiVideo aria-hidden="true" /> {attachment?.type === "video" ? "Change video" : "Add video"}
@@ -108,7 +101,6 @@ const PostAttachment = ({ attachment, onChange, existing, disabled, children }) 
         </div>
         {children}
       </div>
-      <p className="pv-composer-hint" id="pv-post-video-limit">MP4, MOV, or WebM · up to 20 MB</p>
     </>
   );
 };

@@ -4,11 +4,11 @@ const VIDEO_TYPES = new Set(["video/mp4", "video/x-m4v", "video/quicktime", "vid
 
 export function validatePostAttachment(file, type) {
   if (type === "video") {
+    if (file.size > MAX_VIDEO_BYTES) {
+      return "Video exceeds the 20 MB limit.";
+    }
     if (!VIDEO_TYPES.has(file.type) && !VIDEO_FILE.test(file.name)) {
       return "Choose an MP4, MOV, or WebM video.";
-    }
-    if (file.size > MAX_VIDEO_BYTES) {
-      return "Videos must be 20 MB or smaller.";
     }
   } else if ((file.type && !file.type.startsWith("image/")) || VIDEO_FILE.test(file.name)) {
     return "Choose an image or use Add video.";
