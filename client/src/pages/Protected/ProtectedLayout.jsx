@@ -1,6 +1,6 @@
-import React from "react";
+import { Suspense } from "react";
+import { useSelector } from "react-redux";
 import { Outlet } from "react-router-dom";
-import { Stack, useMediaQuery } from "@mui/material";
 import Header from "../../components/common/Header";
 import AddPost from "../../components/modals/AddPost";
 import EditProfile from "../../components/modals/EditProfile";
@@ -8,16 +8,13 @@ import MainMenu from "../../components/menu/MainMenu";
 import MyMenu from "../../components/menu/MyMenu";
 import EditPost from "../../components/modals/EditPost";
 import EditComment from "../../components/modals/EditComment";
+import "./ProtectedLayout.css";
+
 const ProtectedLayout = () => {
-  const _700 = useMediaQuery("(min-width:700px)");
+  const { darkMode } = useSelector((state) => state.service);
+
   return (
-    <Stack
-      flexDirection={"column"}
-      maxWidth={_700 ? "800px" : "90%"}
-      minWidth={"100%"}
-      mx={"auto"}
-      overflow={"hidden"}
-    >
+    <div className="pv-shell" data-pv-theme={darkMode ? "dark" : "light"}>
       <Header />
       <AddPost />
       <EditProfile />
@@ -25,8 +22,12 @@ const ProtectedLayout = () => {
       <MyMenu />
       <EditPost />
       <EditComment />
-      <Outlet />
-    </Stack>
+      <main className="pv-main">
+        <Suspense fallback={<p className="pv-page pv-status" role="status">Loading page…</p>}>
+          <Outlet />
+        </Suspense>
+      </main>
+    </div>
   );
 };
 

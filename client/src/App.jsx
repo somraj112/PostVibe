@@ -3,17 +3,23 @@ import { useSelector } from "react-redux";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Error from "./pages/Error";
 import Home from "./pages/Protected/Home";
-import ProfileLayout from "./pages/Protected/profile/ProfileLayout";
-import Replies from "./pages/Protected/profile/Replies";
-import Repost from "./pages/Protected/profile/Repost";
-import Threads from "./pages/Protected/profile/Threads";
 import ProtectedLayout from "./pages/Protected/ProtectedLayout";
-import Search from "./pages/Protected/Search";
 import Register from "./pages/Register";
-import SinglePost from "./pages/Protected/SinglePost";
 import { useMyInfoQuery } from "./redux/service";
 import Loading from "./components/common/Loading";
-import { useEffect, useState } from "react";
+import { lazy, useEffect, useState } from "react";
+
+const ProfileLayout = lazy(() => import("./pages/Protected/profile/ProfileLayout"));
+
+const Replies = lazy(() => import("./pages/Protected/profile/Replies"));
+
+const Repost = lazy(() => import("./pages/Protected/profile/Repost"));
+
+const Threads = lazy(() => import("./pages/Protected/profile/Threads"));
+
+const Search = lazy(() => import("./pages/Protected/Search"));
+
+const SinglePost = lazy(() => import("./pages/Protected/SinglePost"));
 
 const App = () => {
   const { darkMode, myInfo } = useSelector((state) => state.service);
@@ -35,15 +41,15 @@ const App = () => {
   }, []);
 
   const { isLoading, isFetching } = useMyInfoQuery(undefined, {
-  skip: !hasSession,
-  refetchOnFocus: false,
-  refetchOnReconnect: false,
-  refetchOnMountOrArgChange: true,
-});
+    skip: !hasSession,
+    refetchOnFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMountOrArgChange: true,
+  });
 
-  if (hasSession && (isLoading || isFetching)) {
-  return <Loading />;
-}
+  if (hasSession && !myInfo && (isLoading || isFetching)) {
+    return <Loading />;
+  }
   return (
     <Box minHeight="100vh" className={darkMode ? "mode" : ""}>
       <BrowserRouter

@@ -1,73 +1,69 @@
-import { Button, Stack, Typography } from "@mui/material";
+import { useState } from "react";
+import { useSelector } from "react-redux";
 import Input from "../../components/home/Input";
 import Post from "../../components/home/Post";
-import Loading from "../../components/common/Loading";
 import { useAllPostQuery } from "../../redux/service";
-import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+
+// The existing feed endpoint returns ten posts per page.
+const PAGE_SIZE = 10;
 
 const Home = () => {
   const [page, setPage] = useState(1);
-  const [showMore, setShowMore] = useState(true);
-
-  const { data, isLoading } = useAllPostQuery(page);
+  const { currentData, isFetching, isError, refetch } = useAllPostQuery(page);
   const { allPosts } = useSelector((state) => state.service);
-
-  const handleClick = () => {
-    setPage((prev) => prev + 1);
-  };
-
-  useEffect(() => {
-    if (data) {
-      if (data.posts.length < 10) {
-        setShowMore(false);
-      } else {
-        setShowMore(true);
-      }
-    }
-  }, [data]);
+  const isInitialLoad = isFetching && allPosts.length === 0;
+  const hasMore = currentData?.posts.length === PAGE_SIZE;
 
   return (
-    <>
+    <section className="pv-page pv-feed" aria-labelledby="pv-home-title">
+      <h1 id="pv-home-title" className="pv-page-title">Home</h1>
       <Input />
 
-      <Stack flexDirection={"column"} gap={2} mb={10}>
-        {allPosts ? (
-          allPosts.length > 0 ? (
-            allPosts.map((e) => {
-              return <Post key={e._id} e={e} />;
-            })
-          ) : (
-            <Typography variant="caption" textAlign={"center"}>
-              No post yet !
-            </Typography>
-          )
-        ) : isLoading ? (
-          <Loading />
-        ) : null}
-      </Stack>
-
-      {showMore ? (
-        <Button
-          size="large"
-          sx={{
-            my: 5,
-            p: 3,
-            textDecoration: "underline",
-            cursor: "pointer",
-          }}
-          onClick={handleClick}
-        >
-          Load More
-        </Button>
+      {isInitialLoad ? (
+        <div className="pv-feed-list" role="status" aria-label="Loading the feed">
+          {[0, 1].map((item) => (
+            <div className="pv-feed-skeleton" key={item} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          ))}
+        </div>
       ) : (
-        allPosts?.length > 0 && (
-          <Typography variant="h6" textAlign={"center"} mb={5}>
-            You have reached the end !
-          </Typography>
-        )
+        <div className="pv-feed-list">
+          {allPosts.map((post) => (
+            <div className="pv-feed-entry" key={post._id}>
+              <Post e={post} />
+            </div>
+          ))}
+        </div>
       )}
-    </>
+
+      {isError ? (
+        <div className="pv-status">
+          <p role="alert">{allPosts.length > 0 ? "Couldn’t load more Vibes." : "Couldn’t load the feed."}</p>
+          <button type="button" className="pv-button pv-button-outline" onClick={refetch}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          {!isFetching && allPosts.length === 0 && <p className="pv-status">No Vibes yet.</p>}
+          {!isInitialLoad && (hasMore || isFetching) && (
+            <div className="pv-feed-more">
+              <button
+                className="pv-button pv-button-outline"
+                type="button"
+                disabled={isFetching}
+                onClick={() => setPage((previous) => previous + 1)}
+              >
+                {isFetching ? "Loading Vibes…" : "Load more"}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 };
 

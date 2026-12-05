@@ -1,128 +1,45 @@
-import { Grid, Stack, useMediaQuery } from "@mui/material";
-import Navbar from "./Navbar";
-import { IoMenu } from "react-icons/io5";
+import { FiMenu, FiMoon, FiSun } from "react-icons/fi";
+import { TbMessageCircleBolt } from "react-icons/tb";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleMainMenu, toggleColorMode } from "../../redux/slice";
-import { IoSunny, IoMoon } from "react-icons/io5";
-const Header = () => {
-  const { darkMode } = useSelector((state) => state.service);
-  const _700 = useMediaQuery("(min-width:700px)");
+import { Link } from "react-router-dom";
+import { toggleColorMode, toggleMainMenu } from "../../redux/slice";
+import Navbar from "./Navbar";
 
+const Header = () => {
+  const { anchorE1, darkMode } = useSelector((state) => state.service);
   const dispatch = useDispatch();
 
-  const handleOpenMenu = (e) => {
-    dispatch(toggleMainMenu(e.currentTarget));
-  };
-  const handleToggleTheme = () => {
-    dispatch(toggleColorMode());
-  };
   return (
-    <>
-      {_700 ? (
-        <Stack
-          flexDirection={"row"}
-          height={52}
-          justifyContent={"space-around"}
-          alignItems={"center"}
-          position={"sticky"}
-          top={0}
-          py={1}
-        >
-          {darkMode ? (
-            <img
-              src="/PostVibeBlack.png"
-              alt="logo"
-              width={90}
-              height={50}
-            />
-          ) : (
-            <img
-              src="/PostVibeWhite.png"
-              alt="logo"
-              width={90}
-              height={50}
-            />
-          )}
-          <Stack
-            justifyContent={"center"}
-            width={"550px"}
-            bgcolor={darkMode ? "" : "aliceblue"}
-            zIndex={2}
-            height={96}
+    <header className="pv-header">
+      <div className="pv-header-inner">
+        <Link className="pv-brand" to="/">
+          <TbMessageCircleBolt aria-hidden="true" />
+          PostVibe
+        </Link>
+        <Navbar />
+        <div className="pv-header-tools">
+          <button
+            className="pv-icon-button"
+            type="button"
+            aria-label={darkMode ? "Use light mode" : "Use dark mode"}
+            onClick={() => dispatch(toggleColorMode())}
           >
-            <Navbar />
-          </Stack>
-          <Stack flexDirection={"row"} gap={2} alignItems={"center"}>
-            {darkMode ? (
-              <IoSunny
-                size={30}
-                className="image-icon"
-                onClick={handleToggleTheme}
-              />
-            ) : (
-              <IoMoon
-                size={30}
-                className="image-icon"
-                onClick={handleToggleTheme}
-              />
-            )}
-            <IoMenu
-              size={36}
-              className="image-icon"
-              color="gray"
-              onClick={handleOpenMenu}
-            />
-          </Stack>
-        </Stack>
-      ) : (
-        <>
-          <Stack
-            position={"fixed"}
-            bottom={0}
-            justifyContent={"center"}
-            width={"100%"}
-            height={52}
-            p={1}
-            bgcolor={"aliceblue"}
-            zIndex={2}
+            {darkMode ? <FiSun /> : <FiMoon />}
+          </button>
+          <button
+            className="pv-icon-button"
+            type="button"
+            aria-label="Account menu"
+            aria-haspopup="menu"
+            aria-expanded={Boolean(anchorE1)}
+            onClick={(event) => dispatch(toggleMainMenu(event.currentTarget))}
           >
-            <Navbar />
-          </Stack>
-          <Grid
-            container
-            height={60}
-            justifyContent={"flex-end"}
-            alignItems={"center"}
-            p={1}
-          >
-            <Grid item xs={6}>
-              <img
-                src="/PostVibeWhite.png"
-                alt="logo"
-                width={90}
-                height={50}
-              />
-            </Grid>
-            <Grid item xs={6} display={"flex"} justifyContent={"flex-end"} gap={2} alignItems={"center"}>
-              {darkMode ? (
-                <IoSunny
-                  size={30}
-                  className="image-icon"
-                  onClick={handleToggleTheme}
-                />
-              ) : (
-                <IoMoon
-                  size={30}
-                  className="image-icon"
-                  onClick={handleToggleTheme}
-                />
-              )}
-              <IoMenu size={36} className="image-icon" color="gray" onClick={handleOpenMenu} />
-            </Grid>
-          </Grid>
-        </>
-      )}
-    </>
+            <FiMenu />
+          </button>
+        </div>
+      </div>
+    </header>
   );
 };
+
 export default Header;
