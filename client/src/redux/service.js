@@ -11,6 +11,18 @@ import {
   updateFeedPost,
 } from "./slice";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
+
+const uploadPostForm = async (baseQuery, { method, url, body }) => {
+  if (body.has("video")) {
+    // The frontend and API can deploy separately. Older API versions ignore the video field.
+    const { data } = await baseQuery("health");
+    if (!data?.postVideoMaxBytes) {
+      const msg = "Video posting is temporarily unavailable. Your draft is still here.";
+      return { error: { status: "CUSTOM_ERROR", error: msg, data: { msg } } };
+    }
+  }
+  return baseQuery({ method, url, body });
+};
 export const serviceApi = createApi({
   reducerPath: "serviceApi",
   baseQuery: fetchBaseQuery({
@@ -143,10 +155,10 @@ export const serviceApi = createApi({
     }),
 
     addPost: builder.mutation({
-      query: (data) => ({
-        url: `post`,
+      queryFn: (body, _api, _options, baseQuery) => uploadPostForm(baseQuery, {
+        url: "post",
         method: "POST",
-        body: data,
+        body,
       }),
       invalidatesTags: (_result, error) => error ? [] : ["Post", "User"],
       async onQueryStarted(params, { dispatch, queryFulfilled }) {
@@ -274,7 +286,7 @@ export const serviceApi = createApi({
       invalidatesTags: (_result, error, { postId }) => error ? [] : [{ type: "Post", id: postId }, "User"],
     }),
     editPost: builder.mutation({
-      query: ({ id, data }) => ({
+      queryFn: ({ id, data }, _api, _options, baseQuery) => uploadPostForm(baseQuery, {
         url: `post/${id}`,
         method: "PUT",
         body: data,
@@ -284,8 +296,8 @@ export const serviceApi = createApi({
         try {
           const { data: { updatedPost } } = await queryFulfilled;
           if (updatedPost) {
-            const { _id, text, media } = updatedPost;
-            dispatch(updateFeedPost({ _id, text, media }));
+            const { _id, text, media, mediaType } = updatedPost;
+            dispatch(updateFeedPost({ _id, text, media, mediaType }));
           }
         } catch {
           // The edit dialog presents the mutation error.

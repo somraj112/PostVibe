@@ -156,3 +156,14 @@ a.pv-post-author:hover {
   font-size: .78rem;
   white-space: nowrap;
 }
+
+.pv-post-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 29rem;
+  margin-top: .7rem;
+  border-radius: .7rem;
+  background: #211815;
+  object-fit: contain;
+}

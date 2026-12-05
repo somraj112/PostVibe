@@ -12,6 +12,10 @@ const postSchema = new mongoose.Schema(
     media: {
       type: String,
     },
+    mediaType: {
+      type: String,
+      enum: ["image", "video"],
+    },
     public_id: {
       type: String,
     },

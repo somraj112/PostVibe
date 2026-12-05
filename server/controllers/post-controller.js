@@ -1,45 +1,47 @@
 const User = require("../models/user-model");
 const Post = require("../models/post-model");
 const Comment = require("../models/comment-model");
-const cloudinary = require("../config/cloudinary");
-const formidable = require("formidable");
+const {
+  mediaError,
+  removePostMedia,
+  uploadPostMedia,
+  withPostForm,
+} = require("../services/post-media");
 const mongoose = require("mongoose");
 
 exports.addPost = async (req, res) => {
   try {
-    const form = formidable({});
-    form.parse(req, async (err, fields, files) => {
-      if (err) {
-        return res.status(400).json({ msg: "Error in form parse !" });
+    const newPost = await withPostForm(req, async (fields, attachment) => {
+      const text = typeof fields.text === "string" ? fields.text : "";
+      if (!text.trim() && !attachment) {
+        throw mediaError(400, "Write something or attach an image or video.");
       }
-      const post = new Post();
-      if (fields.text) {
-        post.text = fields.text;
+
+      const media = attachment ? await uploadPostMedia(attachment) : {};
+      const post = new Post({ text, admin: req.user._id, ...media });
+
+      try {
+        await post.save();
+      } catch (error) {
+        await removePostMedia(media);
+        throw error;
       }
-      if (files.media) {
-        const uploadedImage = await cloudinary.uploader.upload(
-          files.media.filepath,
-          { folder: "PostVibe/Posts" }
-        );
-        if (!uploadedImage) {
-          return res.status(400).json({ msg: "Error while uploading Image !" });
-        }
-        post.media = uploadedImage.secure_url;
-        post.public_id = uploadedImage.public_id;
+
+      try {
+        await User.findByIdAndUpdate(req.user._id, { $push: { threads: post._id } });
+      } catch (error) {
+        await Post.deleteOne({ _id: post._id });
+        await removePostMedia(media);
+        throw error;
       }
-      post.admin = req.user._id;
-      const newPost = await post.save();
-      await User.findByIdAndUpdate(
-        req.user._id,
-        {
-          $push: { threads: newPost._id },
-        },
-        { new: true }
-      );
-      res.status(201).json({ msg: "Post created !", newPost });
+      return post;
     });
-  } catch (err) {
-    res.status(400).json({ msg: "Error in addPost !", err: err.message });
+
+    return res.status(201).json({ msg: "Post created !", newPost });
+  } catch (error) {
+    return res.status(error.status || 400).json({
+      msg: error.status ? error.message : "Couldn’t create the post.",
+    });
   }
 };
 
@@ -86,14 +88,6 @@ exports.deletePost = async (req, res) => {
         .status(400)
         .json({ msg: "You are not authorized to delete this post !" });
     }
-    if (postExists.media) {
-      await cloudinary.uploader.destroy(
-        postExists.public_id,
-        (error, result) => {
-          console.log({ error, result });
-        }
-      );
-    }
     await Comment.deleteMany({ _id: { $in: postExists.comments } });
     await User.updateMany(
       {
@@ -108,7 +102,8 @@ exports.deletePost = async (req, res) => {
       },
       { new: true }
     );
-    await Post.findByIdAndDelete(id);
+    const deletedPost = await Post.findByIdAndDelete(id);
+    await removePostMedia(deletedPost);
     res.status(200).json({ msg: "Post deleted !" });
   } catch (err) {
     res.status(400).json({ msg: "Error in deletePost !", err: err.message });
@@ -209,36 +204,40 @@ exports.editPost = async (req, res) => {
       return res.status(400).json({ msg: "You are not authorized to edit this post !" });
     }
 
-    const form = formidable({});
-    form.parse(req, async (err, fields, files) => {
-      if (err) {
-        return res.status(400).json({ msg: "Error in form parse !" });
+    const updatedPost = await withPostForm(req, async (fields, attachment) => {
+      const fieldsToUpdate = {};
+      if (typeof fields.text === "string") {
+        fieldsToUpdate.text = fields.text;
+      }
+      if (!attachment && !postExists.media && !((fieldsToUpdate.text ?? postExists.text)?.trim())) {
+        throw mediaError(400, "Write something or attach an image or video.");
       }
 
-      if (fields.text) {
-        postExists.text = fields.text;
+      const media = attachment ? await uploadPostMedia(attachment) : null;
+      const match = { _id: id, admin: req.user._id };
+      if (media) {
+        match.public_id = postExists.public_id ?? null;
+        Object.assign(fieldsToUpdate, media);
       }
 
-      if (files.media) {
-        if (postExists.public_id) {
-          await cloudinary.uploader.destroy(postExists.public_id);
+      let updated;
+      try {
+        updated = await Post.findOneAndUpdate(match, { $set: fieldsToUpdate }, { new: true });
+        if (!updated) {
+          throw mediaError(409, "The post changed while you were editing it. Reload and try again.");
         }
-        const uploadedImage = await cloudinary.uploader.upload(
-          files.media.filepath,
-          { folder: "PostVibe/Posts" }
-        );
-        if (!uploadedImage) {
-          return res.status(400).json({ msg: "Error while uploading new Image !" });
-        }
-        postExists.media = uploadedImage.secure_url;
-        postExists.public_id = uploadedImage.public_id;
+      } catch (error) {
+        await removePostMedia(media);
+        throw error;
       }
-
-      const updatedPost = await postExists.save();
-      res.status(200).json({ msg: "Post Updated !", updatedPost });
+      if (media) await removePostMedia(postExists);
+      return updated;
     });
-  } catch (err) {
-    console.error("Error in editPost:", err);
-    res.status(400).json({ msg: "Error in editPost !", err: err.message });
+
+    return res.status(200).json({ msg: "Post Updated !", updatedPost });
+  } catch (error) {
+    return res.status(error.status || 400).json({
+      msg: error.status ? error.message : "Couldn’t update the post.",
+    });
   }
 };

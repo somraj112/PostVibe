@@ -118,7 +118,16 @@ const Post = ({ e: post, isDetail = false }) => {
         ) : (
           <Link className="pv-post-text" to={postPath}>{post.text}</Link>
         ))}
-        {post.media && (isDetail ? (
+        {post.media && (post.mediaType === "video" ? (
+          <video
+            className="pv-post-video"
+            src={post.media}
+            controls
+            playsInline
+            preload="none"
+            aria-label="Video attached to this Vibe"
+          />
+        ) : isDetail ? (
           <img className="pv-post-image" src={post.media} alt="Image attached to this Vibe" decoding="async" />
         ) : (
           <Link className="pv-post-media" to={postPath} aria-label="Open Vibe with image">

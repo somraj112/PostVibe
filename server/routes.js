@@ -11,6 +11,7 @@ const {
   myInfo,
 } = require("./controllers/user-controller");
 const auth = require("./middleware/auth");
+const { MAX_VIDEO_BYTES } = require("./services/post-media");
 const {
   addPost,
   allPost,
@@ -37,6 +38,7 @@ router.get("/health", async (req, res) => {
 
   res.status(200).json({
     status: "ok",
+    postVideoMaxBytes: MAX_VIDEO_BYTES,
     timestamp: new Date().toISOString(),
   });
 });

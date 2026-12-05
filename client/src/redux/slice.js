@@ -93,6 +93,7 @@ export const serviceSlice = createSlice({
       if (!post) return;
       post.text = update.text;
       post.media = update.media;
+      post.mediaType = update.mediaType;
       if (update.comments) post.comments = update.comments;
       if (update.likes) post.likes = update.likes;
     },

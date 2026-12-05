@@ -1,204 +1,122 @@
-import {
-  Avatar,
-  Box,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
-import { RxCross2 } from "react-icons/rx";
-import { FaImages } from "react-icons/fa";
-import { useEffect, useRef, useState } from "react";
+import { Avatar, Dialog, DialogTitle, useMediaQuery } from "@mui/material";
+import { useState } from "react";
+import { FiX } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
-import { editPostModal } from "../../redux/slice";
+import { toast } from "react-toastify";
 import { useEditPostMutation, useSinglePostQuery } from "../../redux/service";
-import Loading from "../common/Loading";
-import { Bounce, toast } from "react-toastify";
+import { editPostModal } from "../../redux/slice";
+import PostAttachment from "./PostAttachment";
+import { appendPostAttachment } from "./postAttachmentUtils";
+import "./AddPost.css";
 
-const EditPost = () => {
-  const { openEditPostModal, myInfo, postId } = useSelector((state) => state.service);
-  const { currentData: postData, isFetching } = useSinglePostQuery(postId, {
-    skip: !postId || !openEditPostModal,
-  });
+const EditPostForm = ({ post, myInfo, save, isSaving }) => {
+  const [text, setText] = useState(post.text ?? "");
+  const [attachment, setAttachment] = useState(null);
+  const [error, setError] = useState("");
+  const canSave = Boolean(text.trim() || attachment || post.media);
 
-  const [editPost, editPostData] = useEditPostMutation();
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!canSave || isSaving) return;
 
-  const _700 = useMediaQuery("(min-width:700px)");
-  const _500 = useMediaQuery("(min-width:500px)");
-  const _300 = useMediaQuery("(min-width:300px)");
-
-  const [text, setText] = useState("");
-  const [media, setMedia] = useState("");
-  const [existingMedia, setExistingMedia] = useState("");
-
-  const mediaRef = useRef();
-  const dispatch = useDispatch();
-
-  const handleClose = () => {
-    dispatch(editPostModal(false));
-  };
-
-  const handleMediaRef = () => {
-    mediaRef.current.click();
-  };
-
-  const handleEdit = async () => {
     const data = new FormData();
-    data.append("id", postId);
-    if (text) {
-      data.append("text", text);
+    data.append("text", text.trim());
+    appendPostAttachment(data, attachment);
+
+    setError("");
+    try {
+      await save({ id: post._id, data });
+    } catch (error) {
+      setError(error?.data?.msg || "Couldn’t save your changes. Try again.");
     }
-    if (media) {
-      data.append("media", media);
-    }
-    await editPost({ id: postId, data });
   };
-
-  useEffect(() => {
-    if (postData && postData.post) {
-      setText(postData.post.text || "");
-      setExistingMedia(postData.post.media || "");
-    }
-  }, [postData]);
-
-  useEffect(() => {
-    if (editPostData.isSuccess) {
-      setText("");
-      setMedia("");
-      dispatch(editPostModal(false));
-      toast.success(editPostData.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-    if (editPostData.isError) {
-      toast.error(editPostData.error.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-  }, [editPostData.isSuccess, editPostData.isError, dispatch]);
 
   return (
-    <>
-      <Dialog
-        open={openEditPostModal}
-        onClose={handleClose}
-        fullWidth
-        fullScreen={_700 ? false : true}
+    <form className="pv-composer-form" aria-busy={isSaving} onSubmit={submit}>
+      <div className="pv-composer-identity">
+        <Avatar className="pv-avatar" src={myInfo?.profilePic} alt="">
+          {myInfo?.userName?.trim().charAt(0).toUpperCase()}
+        </Avatar>
+        <strong>{myInfo?.userName}</strong>
+      </div>
+      <textarea
+        autoFocus
+        rows={4}
+        aria-label="Edit your Vibe"
+        placeholder="Start a Vibe…"
+        value={text}
+        disabled={isSaving}
+        onChange={(event) => setText(event.target.value)}
+      />
+      {error && <p className="pv-composer-error" role="alert">{error}</p>}
+      <PostAttachment
+        attachment={attachment}
+        onChange={(value) => {
+          setAttachment(value);
+          setError("");
+        }}
+        existing={post.media ? { url: post.media, type: post.mediaType } : null}
+        disabled={isSaving}
       >
-        {editPostData.isLoading || (isFetching && !postData) ? (
-          <Stack height={"60vh"}>
-            <Loading />
-          </Stack>
-        ) : (
-          <>
-            <Box
-              position={"absolute"}
-              top={20}
-              right={20}
-              onClick={handleClose}
-            >
-              <RxCross2 size={28} className="image-icon" />
-            </Box>
-            <DialogTitle textAlign={"center"} mb={5}>
-              Edit Vibe Post...
-            </DialogTitle>
-            <DialogContent>
-              <Stack flexDirection={"row"} gap={2} mb={5}>
-                <Avatar
-                  src={myInfo ? myInfo.profilePic : ""}
-                  alt={myInfo ? myInfo.userName : ""}
-                />
-                <Stack>
-                  <Typography
-                    variant="h6"
-                    fontWeight={"bold"}
-                    fontSize={"1rem"}
-                  >
-                    {myInfo ? myInfo.userName : ""}
-                  </Typography>
-                  <textarea
-                    cols={_500 ? 40 : 25}
-                    rows={2}
-                    className="text1"
-                    placeholder="Start a Vibe Post..."
-                    autoFocus
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                  />
-                  {media ? (
-                    <img
-                      src={URL.createObjectURL(media)}
-                      alt=""
-                      id="url-img"
-                      width={_500 ? 300 : _300 ? 200 : 100}
-                      height={_500 ? 300 : _300 ? 200 : 100}
-                    />
-                  ) : existingMedia ? (
-                    <img
-                      src={existingMedia}
-                      alt=""
-                      id="url-img"
-                      width={_500 ? 300 : _300 ? 200 : 100}
-                      height={_500 ? 300 : _300 ? 200 : 100}
-                    />
-                  ) : null}
-                  <FaImages
-                    size={28}
-                    className="image-icon"
-                    onClick={handleMediaRef}
-                  />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="file-input"
-                    ref={mediaRef}
-                    onChange={(e) => setMedia(e.target.files[0])}
-                  />
-                </Stack>
-              </Stack>
-              <Stack
-                flexDirection={"row"}
-                justifyContent={"space-between"}
-                alignItems={"center"}
-              >
-                <Typography variant="h6" fontSize={"1rem"} color={"gray"}>
-                  Anyone can reply
-                </Typography>
-                <Button
-                  size="large"
-                  sx={{
-                    bgcolor: "GrayText",
-                    color: "white",
-                    borderRadius: "10px",
-                    ":hover": { bgcolor: "gray", cursor: "pointer" },
-                  }}
-                  onClick={handleEdit}
-                >
-                  Post
-                </Button>
-              </Stack>
-            </DialogContent>
-          </>
-        )}
-      </Dialog>
-    </>
+        <button className="pv-button pv-button-primary" type="submit" disabled={!canSave || isSaving}>
+          {isSaving ? "Saving…" : "Save changes"}
+        </button>
+      </PostAttachment>
+    </form>
+  );
+};
+
+const EditPost = () => {
+  const { openEditPostModal, myInfo, postId, darkMode } = useSelector((state) => state.service);
+  const { currentData, isFetching } = useSinglePostQuery(postId, {
+    skip: !postId || !openEditPostModal,
+  });
+  const [editPost, { isLoading }] = useEditPostMutation();
+  const isMobile = useMediaQuery("(max-width:599px)");
+  const dispatch = useDispatch();
+  const post = currentData?.post;
+
+  const close = () => {
+    if (!isLoading) dispatch(editPostModal(false));
+  };
+
+  const save = async (params) => {
+    await editPost(params).unwrap();
+    dispatch(editPostModal(false));
+    toast.success("Vibe updated.");
+  };
+
+  return (
+    <Dialog
+      open={openEditPostModal}
+      onClose={close}
+      fullScreen={isMobile}
+      fullWidth
+      maxWidth="sm"
+      aria-labelledby="pv-edit-post-title"
+      PaperProps={{
+        className: "pv-composer",
+        "data-pv-theme": darkMode ? "dark" : "light",
+      }}
+    >
+      <div className="pv-composer-header">
+        <DialogTitle id="pv-edit-post-title">Edit Vibe</DialogTitle>
+        <button
+          type="button"
+          className="pv-icon-button"
+          aria-label="Close editor"
+          disabled={isLoading}
+          onClick={close}
+        >
+          <FiX />
+        </button>
+      </div>
+      {openEditPostModal && post ? (
+        <EditPostForm key={post._id} post={post} myInfo={myInfo} save={save} isSaving={isLoading} />
+      ) : (
+        <p className="pv-status" role="status">{isFetching ? "Loading Vibe…" : "This Vibe is unavailable."}</p>
+      )}
+    </Dialog>
   );
 };
 
