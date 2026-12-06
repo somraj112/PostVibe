@@ -35,12 +35,13 @@ a.pv-post-author:hover {
 }
 
 .pv-post-body {
+  --pv-post-indent: calc(40px + .65rem);
   min-width: 0;
-  margin-left: calc(40px + .65rem);
 }
 
 .pv-post-text {
   display: block;
+  margin-inline-start: var(--pv-post-indent);
   color: var(--pv-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -70,7 +71,8 @@ a.pv-post-author:hover {
   display: flex;
   align-items: center;
   gap: .45rem;
-  margin: .4rem 0 -.2rem -.45rem;
+  margin: .4rem 0 -.2rem;
+  margin-inline-start: calc(var(--pv-post-indent) - .45rem);
 }
 
 .pv-post-action {
@@ -125,7 +127,8 @@ a.pv-post-author:hover {
   }
 
   .pv-post-body {
-    margin: .45rem 0 0;
+    --pv-post-indent: 0px;
+    margin-top: .45rem;
   }
 
   .pv-post-header {
