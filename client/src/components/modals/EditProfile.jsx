@@ -1,4 +1,4 @@
-import { Avatar, Dialog, DialogContent, DialogTitle, Stack, TextField, useMediaQuery } from "@mui/material";
+import { Avatar, Dialog, DialogTitle, Stack, TextField, useMediaQuery } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 import { FiX } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
@@ -101,7 +101,7 @@ const EditProfile = () => {
           <FiX aria-hidden="true" />
         </button>
       </div>
-      <DialogContent component="form" className="pv-composer-form" onSubmit={save} aria-busy={isLoading}>
+      <form className="pv-composer-form" onSubmit={save} aria-busy={isLoading}>
         <Stack spacing={2} sx={{
           "& .MuiInputBase-root": { color: "var(--pv-text)" },
           "& .MuiInputLabel-root:not(.Mui-error), & .MuiFormHelperText-root:not(.Mui-error)": { color: "var(--pv-muted)" },
@@ -167,7 +167,7 @@ const EditProfile = () => {
             {isLoading ? "Saving…" : "Save changes"}
           </button>
         </Stack>
-      </DialogContent>
+      </form>
     </Dialog>
   );
 };
