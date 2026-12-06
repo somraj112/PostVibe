@@ -1,5 +1,4 @@
 import {
-  Box,
   Button,
   Dialog,
   DialogContent,
@@ -8,12 +7,14 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { useEffect, useState } from "react";
+import { FiX } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
 import { editCommentModal } from "../../redux/slice";
 import { useEditCommentMutation } from "../../redux/service";
 import Loading from "../common/Loading";
 import MentionInput from "../common/MentionInput";
 import { Bounce, toast } from "react-toastify";
+import "./AddPost.css";
 
 const EditComment = () => {
   const { openEditCommentModal, commentId, commentText, darkMode } = useSelector(
@@ -29,7 +30,7 @@ const EditComment = () => {
   const dispatch = useDispatch();
 
   const handleClose = () => {
-    dispatch(editCommentModal(false));
+    if (!editCommentData.isLoading) dispatch(editCommentModal(false));
   };
 
   const handleEdit = async () => {
@@ -37,10 +38,10 @@ const EditComment = () => {
   };
 
   useEffect(() => {
-    if (commentText) {
-      setText(commentText);
+    if (openEditCommentModal) {
+      setText(commentText ?? "");
     }
-  }, [commentText]);
+  }, [openEditCommentModal, commentId, commentText]);
 
   useEffect(() => {
     if (editCommentData.isSuccess) {
@@ -77,17 +78,27 @@ const EditComment = () => {
         onClose={handleClose}
         fullWidth
         fullScreen={_700 ? false : true}
+        aria-labelledby="pv-edit-comment-title"
         PaperProps={{ "data-pv-theme": darkMode ? "dark" : "light" }}
       >
+        <div className="pv-composer-header">
+          <DialogTitle id="pv-edit-comment-title">Edit Comment</DialogTitle>
+          <button
+            type="button"
+            className="pv-icon-button"
+            aria-label="Cancel comment edit"
+            disabled={editCommentData.isLoading}
+            onClick={handleClose}
+          >
+            <FiX aria-hidden="true" />
+          </button>
+        </div>
         {editCommentData?.isLoading ? (
           <Stack height={"20vh"}>
             <Loading label="Saving comment…" />
           </Stack>
         ) : (
           <>
-            <DialogTitle textAlign={"center"} mb={2}>
-              Edit Comment
-            </DialogTitle>
             <DialogContent>
               <Stack gap={2}>
                 <MentionInput
