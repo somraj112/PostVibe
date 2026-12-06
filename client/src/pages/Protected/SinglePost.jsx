@@ -15,11 +15,16 @@ const SinglePost = () => {
   const { currentData, isFetching, isError, refetch } = useSinglePostQuery(id);
   const [addComment, { isLoading }] = useAddCommentMutation();
   const post = currentData?.post;
+  const focusedReply = post?.comments?.some((reply) => hash === `#reply-${reply._id}`);
 
   useEffect(() => {
     if (hash !== "#comment" || !post?._id) return;
     input.current?.focus();
   }, [hash, post?._id]);
+
+  useEffect(() => {
+    if (focusedReply) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [focusedReply, hash]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -57,7 +62,7 @@ const SinglePost = () => {
           {post.comments?.length > 0 && (
             <div className="pv-feed-list" aria-label="Replies">
               {post.comments.map((reply) => (
-                <div key={reply._id} className="pv-feed-entry">
+                <div key={reply._id} id={`reply-${reply._id}`} className="pv-feed-entry pv-reply-entry">
                   <Comments e={reply} postId={id} />
                 </div>
               ))}

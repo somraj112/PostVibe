@@ -7,6 +7,8 @@ const { isObjectIdOrHexString } = require("mongoose");
 const { OAuth2Client } = require("google-auth-library");
 const { createUserWithUsername, isUsernameConflict, normalizeUsername } = require("../services/usernames");
 const deleteAccount = require("../services/delete-account");
+const Notification = require("../models/notification-model");
+const { recordNotifications } = require("../services/notifications");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 exports.signin = async (req, res) => {
@@ -244,19 +246,24 @@ exports.followUser = async (req, res) => {
     if (req.user._id.equals(id)) {
       return res.status(400).json({ msg: "You can’t follow your own account." });
     }
-    const userExists = await User.findById(id);
-    if (!userExists) {
-      return res.status(400).json({ msg: "User don`t Exist !" });
-    }
-    const requestedStatus = req.body?.following;
-    const following = typeof requestedStatus === "boolean"
-      ? requestedStatus
-      : !userExists.followers.includes(req.user._id);
-    const update = following
-      ? { $addToSet: { followers: req.user._id } }
-      : { $pull: { followers: req.user._id } };
-    await User.updateOne({ _id: userExists._id }, update);
-    return res.status(201).json({ msg: `${following ? "Following" : "Unfollowed"} ${userExists.userName}` });
+    const actor = req.user._id;
+    const result = await User.db.transaction(async (session) => {
+      const user = await User.findById(id).select("userName followers").session(session);
+      if (!user) return null;
+
+      const following = typeof req.body?.following === "boolean"
+        ? req.body.following : !user.followers.includes(actor);
+      const update = following ? { $addToSet: { followers: actor } } : { $pull: { followers: actor } };
+      const change = await User.updateOne({ _id: user._id, followers: following ? { $ne: actor } : actor }, update, { session });
+      if (following && change.modifiedCount) {
+        await recordNotifications([{ kind: "follow", actor, recipient: user._id }], session);
+      } else if (!following) {
+        await Notification.deleteOne({ kind: "follow", actor, recipient: user._id, subject: user._id }, { session });
+      }
+      return { msg: `${following ? "Following" : "Unfollowed"} ${user.userName}` };
+    });
+    if (!result) return res.status(400).json({ msg: "User don`t Exist !" });
+    return res.status(201).json(result);
   } catch (err) {
     res.status(400).json({ msg: "Error in followUser !", err: err.message });
   }

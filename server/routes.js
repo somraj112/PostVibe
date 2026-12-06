@@ -14,6 +14,7 @@ const {
   deleteMyAccount,
 } = require("./controllers/user-controller");
 const auth = require("./middleware/auth");
+const { listNotifications, unreadNotifications, markNotificationsRead } = require("./controllers/notification-controller");
 const { MAX_VIDEO_BYTES } = require("./services/post-media");
 const {
   addPost,
@@ -55,6 +56,11 @@ router.get("/users/mentions", auth, suggestMentions);
 router.post("/logout", logout);
 router.get("/me", auth, myInfo);
 router.delete("/me", auth, deleteMyAccount);
+
+router.get("/notifications", auth.lightweight, listNotifications);
+router.get("/notifications/unread", auth.lightweight, unreadNotifications);
+router.put("/notifications/read", auth.lightweight, markNotificationsRead);
+router.put("/notifications/:id/read", auth.lightweight, markNotificationsRead);
 
 router.post("/post", auth, addPost);
 router.get("/post", auth, allPost);

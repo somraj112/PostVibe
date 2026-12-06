@@ -1,7 +1,7 @@
 const User = require("../models/user-model");
 const jwt = require("jsonwebtoken");
 
-const auth = async (req, res, next) => {
+const authenticate = (includeActivity) => async (req, res, next) => {
   try {
     let token = req.cookies.token;
 
@@ -17,12 +17,10 @@ const auth = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const user = await User.findById(decoded.token)
-      .select("-password")
-      .populate("followers")
-      .populate("threads")
-      .populate("replies")
-      .populate("reposts");
+    const query = User.findById(decoded.token);
+    if (includeActivity) query.select("-password").populate("followers threads replies reposts");
+    else query.select("_id");
+    const user = await query;
 
     if (!user) {
       return res.status(404).json({
@@ -39,4 +37,5 @@ const auth = async (req, res, next) => {
   }
 };
 
-module.exports = auth;
+module.exports = authenticate(true);
+module.exports.lightweight = authenticate(false);

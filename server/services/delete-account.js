@@ -1,6 +1,7 @@
 const User = require("../models/user-model");
 const Post = require("../models/post-model");
 const Comment = require("../models/comment-model");
+const Notification = require("../models/notification-model");
 const { removePostMedia } = require("./post-media");
 
 async function deleteAccount(userId) {
@@ -16,6 +17,9 @@ async function deleteAccount(userId) {
 
     await Comment.deleteMany(replyFilter, { session });
     await Post.deleteMany({ admin: userId }, { session });
+    await Notification.deleteMany({
+      $or: [{ recipient: userId }, { actor: userId }, { post: { $in: postIds } }, { reply: { $in: replyIds } }],
+    }, { session });
 
     const postReferences = {
       likes: userId,

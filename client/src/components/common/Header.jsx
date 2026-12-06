@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { toggleColorMode, toggleMainMenu } from "../../redux/slice";
 import Navbar from "./Navbar";
+import Notifications from "./Notifications";
 
 const Header = () => {
   const { anchorE1, darkMode } = useSelector((state) => state.service);
@@ -18,6 +19,7 @@ const Header = () => {
         </Link>
         <Navbar />
         <div className="pv-header-tools">
+          <Notifications />
           <button
             className="pv-icon-button"
             type="button"

@@ -30,8 +30,22 @@ export const serviceApi = createApi({
     credentials: "include",
   }),
   keepUnusedDataFor: 60 * 60 * 24 * 7,
-  tagTypes: ["Post", "User", "SearchUser", "Me", "Connections"],
+  tagTypes: ["Post", "User", "SearchUser", "Me", "Connections", "Notifications"],
   endpoints: (builder) => ({
+    notifications: builder.query({
+      query: ({ before }) => ({ url: "notifications", params: before ? { before } : {} }),
+      keepUnusedDataFor: 30,
+      providesTags: (_result, _error, { viewerId }) => [{ type: "Notifications", id: viewerId }],
+    }),
+    unreadNotifications: builder.query({
+      query: () => "notifications/unread",
+      keepUnusedDataFor: 0,
+      providesTags: (_result, _error, viewerId) => [{ type: "Notifications", id: viewerId }],
+    }),
+    markNotificationsRead: builder.mutation({
+      query: ({ id }) => ({ url: id ? `notifications/${id}/read` : "notifications/read", method: "PUT" }),
+      invalidatesTags: (_result, error, { viewerId }) => error ? [] : [{ type: "Notifications", id: viewerId }],
+    }),
     signin: builder.mutation({
       query: (data) => ({
         url: "signin",
@@ -232,9 +246,10 @@ export const serviceApi = createApi({
       },
     }),
     likePost: builder.mutation({
-      query: ({ id }) => ({
+      query: ({ id, liked }) => ({
         url: `post/like/${id}`,
         method: "PUT",
+        body: { liked },
       }),
       invalidatesTags: (_result, error, { id }) => error ? [] : [{ type: "Post", id }],
       async onQueryStarted({ id, liked }, { dispatch, getState, queryFulfilled }) {
@@ -340,6 +355,9 @@ export const serviceApi = createApi({
 });
 
 export const {
+  useNotificationsQuery,
+  useUnreadNotificationsQuery,
+  useMarkNotificationsReadMutation,
   useSigninMutation,
   useLoginMutation,
   useGoogleLoginMutation,

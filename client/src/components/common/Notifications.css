@@ -1,0 +1,143 @@
+.pv-notifications-bell {
+  position: relative;
+}
+
+.pv-notifications-badge {
+  position: absolute;
+  top: .12rem;
+  right: -.15rem;
+  min-width: 1rem;
+  padding: .15rem .25rem;
+  border: 1px solid var(--pv-header-bg, var(--pv-bg));
+  border-radius: 999px;
+  background: var(--pv-accent);
+  color: var(--pv-on-accent);
+  font: 750 .65rem/1 var(--pv-font);
+}
+
+.pv-notifications-dialog.MuiDialog-paper {
+  width: min(100% - 1.5rem, 28rem);
+  margin: .75rem;
+  border: 1px solid var(--pv-line);
+  border-radius: .9rem;
+  background: var(--pv-raised, var(--pv-surface));
+  color: var(--pv-text);
+  font-family: var(--pv-font);
+  box-shadow: var(--pv-shadow);
+}
+
+.pv-notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .5rem 1rem;
+  border-bottom: 1px solid var(--pv-line);
+}
+
+.pv-notifications-header .MuiDialogTitle-root {
+  padding: 0;
+  font: 750 1.2rem var(--pv-font);
+}
+
+.pv-notifications-content.MuiDialogContent-root {
+  padding: .6rem .8rem;
+}
+
+.pv-notifications-toolbar,
+.pv-notifications-paging {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+  padding: .3rem 0;
+  font-size: .85rem;
+}
+
+.pv-notice-list {
+  list-style: none;
+}
+
+.pv-notice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .75rem .55rem;
+  border-bottom: 1px solid var(--pv-line);
+}
+
+.pv-notice:last-child {
+  border-bottom-color: transparent;
+}
+
+.pv-notice-unread {
+  border-radius: .65rem;
+  background: var(--pv-soft);
+  box-shadow: inset 2px 0 var(--pv-accent);
+}
+
+.pv-notice-avatar {
+  position: relative;
+  flex-shrink: 0;
+  color: var(--pv-accent-text);
+}
+
+.pv-notice-kind {
+  position: absolute;
+  inset: auto -.2rem -.15rem auto;
+  padding: .18rem;
+  border: 1px solid var(--pv-line);
+  border-radius: 50%;
+  background: var(--pv-surface);
+  font-size: .8rem;
+}
+
+.pv-notice-message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: .92rem;
+}
+
+.pv-notice-message a {
+  color: inherit;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.pv-notice-message a:hover {
+  color: var(--pv-accent-text);
+  text-decoration: underline;
+}
+
+.pv-notice-message time {
+  color: var(--pv-muted);
+  font-size: .78rem;
+}
+
+.pv-notifications-dialog a:focus-visible {
+  outline: 2px solid var(--pv-focus);
+  outline-offset: 2px;
+}
+
+.pv-notice-post {
+  color: var(--pv-accent-text);
+}
+
+.pv-notice-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 380px) {
+  .pv-header-tools {
+    gap: .125rem;
+  }
+
+  .pv-header .pv-brand {
+    gap: .3rem;
+    font-size: 1.15rem;
+  }
+}

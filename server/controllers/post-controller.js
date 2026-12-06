@@ -1,6 +1,8 @@
 const User = require("../models/user-model");
 const Post = require("../models/post-model");
 const Comment = require("../models/comment-model");
+const Notification = require("../models/notification-model");
+const { recordNotifications, syncMentionNotifications } = require("../services/notifications");
 const { resolveMentions } = require("../services/mentions");
 const {
   mediaError,
@@ -8,7 +10,6 @@ const {
   uploadPostMedia,
   withPostForm,
 } = require("../services/post-media");
-const mongoose = require("mongoose");
 
 exports.addPost = async (req, res) => {
   try {
@@ -18,25 +19,22 @@ exports.addPost = async (req, res) => {
         throw mediaError(400, "Write something or attach an image or video.");
       }
 
-      const mentions = await resolveMentions(text);
       const media = attachment ? await uploadPostMedia(attachment) : {};
-      const post = new Post({ text, mentions, admin: req.user._id, ...media });
-
       try {
-        await post.save();
+        return await Post.db.transaction(async (session) => {
+          const actor = req.user._id;
+          const mentions = await resolveMentions(text, [], session);
+          const post = new Post({ text, mentions, admin: actor, ...media });
+          const author = await User.updateOne({ _id: actor }, { $push: { threads: post._id } }, { session });
+          if (!author.matchedCount) throw mediaError(404, "Account unavailable.");
+          await post.save({ session });
+          await syncMentionNotifications({ actor, post: post._id, mentions }, session);
+          return post;
+        });
       } catch (error) {
         await removePostMedia(media);
         throw error;
       }
-
-      try {
-        await User.findByIdAndUpdate(req.user._id, { $push: { threads: post._id } });
-      } catch (error) {
-        await Post.deleteOne({ _id: post._id });
-        await removePostMedia(media);
-        throw error;
-      }
-      return post;
     });
 
     return res.status(201).json({ msg: "Post created !", newPost });
@@ -90,21 +88,19 @@ exports.deletePost = async (req, res) => {
         .status(400)
         .json({ msg: "You are not authorized to delete this post !" });
     }
-    await Comment.deleteMany({ _id: { $in: postExists.comments } });
-    await User.updateMany(
-      {
-        $or: [{ threads: id }, { reposts: id }, { replies: id }],
-      },
-      {
-        $pull: {
-          threads: id,
-          reposts: id,
-          replies: id,
-        },
-      },
-      { new: true }
-    );
-    const deletedPost = await Post.findByIdAndDelete(id);
+    const deletedPost = await Post.db.transaction(async (session) => {
+      const post = await Post.findOneAndDelete({ _id: id, admin: req.user._id }, { session });
+      if (!post) return null;
+      const replies = { $in: post.comments };
+      await Comment.deleteMany({ post: post._id }, { session });
+      await User.updateMany(
+        { $or: [{ threads: id }, { reposts: id }, { replies }] },
+        { $pull: { threads: id, reposts: id, replies } },
+        { session },
+      );
+      await Notification.deleteMany({ post: post._id }, { session });
+      return post;
+    });
     await removePostMedia(deletedPost);
     res.status(200).json({ msg: "Post deleted !" });
   } catch (err) {
@@ -118,24 +114,23 @@ exports.likePost = async (req, res) => {
     if (!id) {
       return res.status(400).json({ msg: "Id is required !" });
     }
-    const post = await Post.findById(id);
-    if (!post) {
-      return res.status(400).json({ msg: "No such Post !" });
-    }
-    if (post.likes.includes(req.user._id)) {
-      await Post.findByIdAndUpdate(
-        id,
-        { $pull: { likes: req.user._id } },
-        { new: true }
-      );
-      return res.status(201).json({ msg: "Post unliked !" });
-    }
-    await Post.findByIdAndUpdate(
-      id,
-      { $push: { likes: req.user._id } },
-      { new: true }
-    );
-    return res.status(201).json({ msg: "Post liked !" });
+    const actor = req.user._id;
+    const liked = await Post.db.transaction(async (session) => {
+      const post = await Post.findById(id).select("admin likes").session(session);
+      if (!post) return null;
+
+      const like = typeof req.body?.liked === "boolean" ? req.body.liked : !post.likes.includes(actor);
+      const update = like ? { $addToSet: { likes: actor } } : { $pull: { likes: actor } };
+      const change = await Post.updateOne({ _id: post._id, likes: like ? { $ne: actor } : actor }, update, { session });
+      if (like && change.modifiedCount) {
+        await recordNotifications([{ kind: "like", actor, recipient: post.admin, post: post._id }], session);
+      } else if (!like) {
+        await Notification.deleteOne({ kind: "like", actor, subject: post._id }, { session });
+      }
+      return like;
+    });
+    if (liked === null) return res.status(400).json({ msg: "No such Post !" });
+    return res.status(201).json({ msg: liked ? "Post liked !" : "Post unliked !" });
   } catch (err) {
     res.status(400).json({ msg: "Error in likePost !", err: err.message });
   }
@@ -147,21 +142,17 @@ exports.repost = async (req, res) => {
     if (!id) {
       return res.status(400).json({ msg: "Id is needed !" });
     }
-    const post = await Post.findById(id);
-    if (!post) {
-      return res.status(400).json({ msg: "No such post !" });
-    }
-    const newId = new mongoose.Types.ObjectId(id);
-    if (req.user.reposts.includes(newId)) {
-      return res.status(400).json({ msg: "This post is already reposted !" });
-    }
-    await User.findByIdAndUpdate(
-      req.user._id,
-      {
-        $push: { reposts: post._id },
-      },
-      { new: true }
-    );
+    const actor = req.user._id;
+    const reposted = await Post.db.transaction(async (session) => {
+      const post = await Post.findById(id).select("admin").session(session);
+      if (!post) return null;
+      const change = await User.updateOne({ _id: actor, reposts: { $ne: post._id } }, { $addToSet: { reposts: post._id } }, { session });
+      if (!change.modifiedCount) return false;
+      await recordNotifications([{ kind: "repost", actor, recipient: post.admin, post: post._id }], session);
+      return true;
+    });
+    if (reposted === null) return res.status(400).json({ msg: "No such Post !" });
+    if (!reposted) return res.status(400).json({ msg: "This post is already reposted !" });
     res.status(201).json({ msg: "Reposted !" });
   } catch (err) {
     res.status(400).json({ msg: "Error in repost !", err: err.message });
@@ -210,7 +201,6 @@ exports.editPost = async (req, res) => {
       const fieldsToUpdate = {};
       if (typeof fields.text === "string") {
         fieldsToUpdate.text = fields.text;
-        fieldsToUpdate.mentions = await resolveMentions(fields.text, postExists.mentions);
       }
       if (!attachment && !postExists.media && !((fieldsToUpdate.text ?? postExists.text)?.trim())) {
         throw mediaError(400, "Write something or attach an image or video.");
@@ -225,10 +215,19 @@ exports.editPost = async (req, res) => {
 
       let updated;
       try {
-        updated = await Post.findOneAndUpdate(match, { $set: fieldsToUpdate }, { new: true });
-        if (!updated) {
-          throw mediaError(409, "The post changed while you were editing it. Reload and try again.");
-        }
+        updated = await Post.db.transaction(async (session) => {
+          const current = await Post.findOne(match).session(session);
+          if (!current) throw mediaError(409, "The post changed while you were editing it. Reload and try again.");
+          const changes = { ...fieldsToUpdate };
+          if (changes.text !== undefined) {
+            changes.mentions = await resolveMentions(changes.text, current.mentions, session);
+          }
+          const result = await Post.findOneAndUpdate(match, { $set: changes }, { new: true, session });
+          if (changes.mentions) {
+            await syncMentionNotifications({ actor: req.user._id, post: current._id, previous: current.mentions, mentions: changes.mentions }, session);
+          }
+          return result;
+        });
       } catch (error) {
         await removePostMedia(media);
         throw error;

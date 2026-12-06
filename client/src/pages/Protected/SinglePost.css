@@ -23,3 +23,11 @@
 .pv-reply-form input::placeholder {
   color: var(--pv-muted);
 }
+
+.pv-reply-entry {
+  scroll-margin-top: 5rem;
+}
+
+.pv-reply-entry:target {
+  border-color: var(--pv-accent);
+}

@@ -5,6 +5,7 @@ const router = require("./routes");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const { assignMissingUsernames } = require("./services/usernames");
+const Notification = require("./models/notification-model");
 
 dotenv.config();
 
@@ -36,6 +37,7 @@ app.use("/api", router);
 const port = process.env.PORT || 8000;
 connectDB()
   .then(assignMissingUsernames)
+  .then(() => Notification.createIndexes())
   .then(() => app.listen(port, () => console.log(`App is listening on PORT : ${port}`)))
   .catch((error) => {
     console.error("Could not initialize PostVibe before startup.", error.message);
