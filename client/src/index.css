@@ -1,3 +1,19 @@
+:root {
+  --pv-canvas-light: #fff7eb;
+  --pv-canvas-dark: #211815;
+}
+
+html:has(.pv-shell),
+body:has(.pv-shell) {
+  background-color: var(--pv-canvas-light);
+}
+
+html:has(#root > .mode),
+body:has(#root > .mode),
+.mode {
+  background-color: var(--pv-canvas-dark);
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -37,5 +53,4 @@
 }
 .mode {
   color: whitesmoke;
-  background-color: rgb(18, 18, 18);
 }

@@ -1,5 +1,5 @@
 [data-pv-theme] {
-  --pv-bg: #fff7eb;
+  --pv-bg: var(--pv-canvas-light);
   --pv-surface: #fffcf7;
   --pv-soft: #f8ecde;
   --pv-highlight: #ffdfc2;
@@ -17,7 +17,7 @@
 }
 
 [data-pv-theme="dark"] {
-  --pv-bg: #211815;
+  --pv-bg: var(--pv-canvas-dark);
   --pv-surface: #2c201c;
   --pv-soft: #382823;
   --pv-highlight: #512d23;
