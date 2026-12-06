@@ -11,6 +11,7 @@ const {
   suggestMentions,
   logout,
   myInfo,
+  deleteMyAccount,
 } = require("./controllers/user-controller");
 const auth = require("./middleware/auth");
 const { MAX_VIDEO_BYTES } = require("./services/post-media");
@@ -53,6 +54,7 @@ router.get("/users/search/:query", auth, searchUser);
 router.get("/users/mentions", auth, suggestMentions);
 router.post("/logout", logout);
 router.get("/me", auth, myInfo);
+router.delete("/me", auth, deleteMyAccount);
 
 router.post("/post", auth, addPost);
 router.get("/post", auth, allPost);

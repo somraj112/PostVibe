@@ -1,0 +1,57 @@
+.pv-account-menu,
+.pv-delete-account-dialog {
+  --pv-danger: #a11b24;
+  --pv-danger-ink: #fff8f7;
+}
+
+.pv-account-menu[data-pv-theme="dark"],
+.pv-delete-account-dialog[data-pv-theme="dark"] {
+  --pv-danger: #f88585;
+  --pv-danger-ink: #270709;
+}
+
+.pv-account-menu .MuiMenuItem-root {
+  gap: .65rem;
+}
+
+.pv-account-menu .MuiMenuItem-root.pv-account-delete,
+.pv-delete-account-form [role="alert"] {
+  color: var(--pv-danger);
+}
+
+.pv-delete-account-dialog.MuiDialog-paper {
+  background: var(--pv-raised, var(--pv-surface));
+  color: var(--pv-text);
+  border-radius: .9rem;
+}
+
+.pv-delete-account-form.MuiDialogContent-root {
+  display: grid;
+  gap: .75rem;
+}
+
+.pv-delete-account-form input {
+  border: 1px solid var(--pv-control-line);
+  border-radius: .6rem;
+  padding: .6rem;
+  background: var(--pv-field, var(--pv-surface));
+  color: inherit;
+  font: inherit;
+}
+
+.pv-delete-account-form input:focus-visible {
+  outline: 2px solid var(--pv-focus);
+  outline-offset: 2px;
+}
+
+.pv-delete-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+}
+
+.pv-delete-account-submit {
+  background: var(--pv-danger);
+  color: var(--pv-danger-ink);
+}

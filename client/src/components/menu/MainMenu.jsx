@@ -3,11 +3,15 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { toggleMainMenu, logout } from "../../redux/slice";
 import { useLogoutMeMutation } from "../../redux/service";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { FiLogOut, FiTrash2, FiUser } from "react-icons/fi";
 import { Bounce, toast } from "react-toastify";
+import DeleteAccountDialog from "./DeleteAccountDialog";
+import "./MainMenu.css";
 
 const MainMenu = () => {
-  const { anchorE1, myInfo } = useSelector((state) => state.service);
+  const { anchorE1, myInfo, darkMode } = useSelector((state) => state.service);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const [logoutMe, logoutMeData] = useLogoutMeMutation();
 
@@ -63,12 +67,20 @@ const MainMenu = () => {
         onClose={handleClose}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
+        PaperProps={{ className: "pv-account-menu", "data-pv-theme": darkMode ? "dark" : "light" }}
       >
-        <Link to={`/profile/threads/${myInfo?._id}`} className="link">
-          <MenuItem>My Profile</MenuItem>
-        </Link>
-        <MenuItem onClick={handleLogout}>Logout</MenuItem>
+        <MenuItem component={Link} to={`/profile/threads/${myInfo?._id}`} onClick={handleClose}>
+          <FiUser aria-hidden="true" /> My Profile
+        </MenuItem>
+        <MenuItem onClick={handleLogout}><FiLogOut aria-hidden="true" /> Logout</MenuItem>
+        <MenuItem className="pv-account-delete" onClick={() => {
+          handleClose();
+          setIsDeleteOpen(true);
+        }}>
+          <FiTrash2 aria-hidden="true" /> Delete my account
+        </MenuItem>
       </Menu>
+      {isDeleteOpen && <DeleteAccountDialog darkMode={darkMode} onClose={() => setIsDeleteOpen(false)} />}
     </>
   );
 };

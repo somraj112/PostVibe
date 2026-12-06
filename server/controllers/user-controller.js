@@ -6,6 +6,7 @@ const cloudinary = require("../config/cloudinary");
 const { isObjectIdOrHexString } = require("mongoose");
 const { OAuth2Client } = require("google-auth-library");
 const { createUserWithUsername, isUsernameConflict, normalizeUsername } = require("../services/usernames");
+const deleteAccount = require("../services/delete-account");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 exports.signin = async (req, res) => {
@@ -389,5 +390,20 @@ exports.myInfo = async (req, res) => {
     res.status(200).json({ me: req.user });
   } catch (err) {
     res.status(400).json({ msg: "Error in myInfo !" });
+  }
+};
+
+exports.deleteMyAccount = async (req, res) => {
+  if (req.body?.confirmation !== "DELETE") {
+    return res.status(400).json({ msg: 'Type "DELETE" to confirm account deletion.' });
+  }
+
+  try {
+    await deleteAccount(req.user._id);
+    res.clearCookie("token", { path: "/", httpOnly: true, sameSite: "none", secure: true });
+    return res.status(200).json({ msg: "Your PostVibe account was deleted." });
+  } catch (error) {
+    console.error("Could not delete account:", error.message);
+    return res.status(500).json({ msg: "Couldn’t delete your account. Please try again." });
   }
 };

@@ -118,6 +118,9 @@ export const serviceApi = createApi({
         }
       },
     }),
+    deleteMyAccount: builder.mutation({
+      query: (confirmation) => ({ url: "me", method: "DELETE", body: { confirmation } }),
+    }),
     userDetails: builder.query({
       query: (id) => ({
         url: `user/${id}`,
@@ -342,6 +345,7 @@ export const {
   useGoogleLoginMutation,
   useMyInfoQuery,
   useLogoutMeMutation,
+  useDeleteMyAccountMutation,
   useUserDetailsQuery,
   useUserConnectionsQuery,
   useSearchUsersQuery,
