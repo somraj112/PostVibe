@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import Post from "../../components/home/Post";
 import Comments from "../../components/home/post/Comments";
+import MentionInput from "../../components/common/MentionInput";
 import { useAddCommentMutation, useSinglePostQuery } from "../../redux/service";
 import "./SinglePost.css";
 
@@ -38,14 +39,15 @@ const SinglePost = () => {
         <>
           <Post e={post} isDetail />
           <form className="pv-reply-form" onSubmit={submit}>
-            <input
+            <MentionInput
+              as="input"
               id="comment"
-              ref={input}
+              inputRef={input}
               type="text"
               aria-label="Write a reply"
               placeholder="Write a reply…"
               value={comment}
-              onChange={(event) => setComment(event.target.value)}
+              onValueChange={setComment}
               disabled={isLoading}
             />
             <button className="pv-button pv-button-primary" type="submit" disabled={isLoading || !comment.trim()}>

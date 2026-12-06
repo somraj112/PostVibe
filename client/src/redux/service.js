@@ -146,6 +146,11 @@ export const serviceApi = createApi({
         ...(result?.users ?? []).map((user) => ({ type: "Connections", id: `follow:${viewerId}:${user._id}` })),
       ],
     }),
+    mentionSuggestions: builder.query({
+      query: (prefix) => ({ url: "users/mentions", params: { prefix } }),
+      keepUnusedDataFor: 30,
+      providesTags: ["SearchUser"],
+    }),
     followUser: builder.mutation({
       query: ({ id, following }) => ({
         url: `user/follow/${id}`,
@@ -312,8 +317,8 @@ export const serviceApi = createApi({
         try {
           const { data: { updatedPost } } = await queryFulfilled;
           if (updatedPost) {
-            const { _id, text, media, mediaType } = updatedPost;
-            dispatch(updateFeedPost({ _id, text, media, mediaType }));
+            const { _id, text, mentions, media, mediaType } = updatedPost;
+            dispatch(updateFeedPost({ _id, text, mentions, media, mediaType }));
           }
         } catch {
           // The edit dialog presents the mutation error.
@@ -340,6 +345,7 @@ export const {
   useUserDetailsQuery,
   useUserConnectionsQuery,
   useSearchUsersQuery,
+  useMentionSuggestionsQuery,
   useAllPostQuery,
   useFollowUserMutation,
   useAddCommentMutation,

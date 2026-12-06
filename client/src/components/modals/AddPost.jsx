@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { useAddPostMutation } from "../../redux/service";
 import { addPostModal } from "../../redux/slice";
+import MentionInput from "../common/MentionInput";
 import PostAttachment from "./PostAttachment";
 import { appendPostAttachment } from "./postAttachmentUtils";
 import "./AddPost.css";
@@ -78,14 +79,14 @@ const AddPost = () => {
           </Avatar>
           <strong>{myInfo?.userName}</strong>
         </div>
-        <textarea
+        <MentionInput
           autoFocus
           rows={4}
           aria-label="Write your Vibe"
           placeholder="Start a Vibe…"
           value={text}
           disabled={isLoading}
-          onChange={(event) => setText(event.target.value)}
+          onValueChange={setText}
         />
         {error && <p className="pv-composer-error" role="alert">{error}</p>}
         <PostAttachment

@@ -1,5 +1,6 @@
 .pv-reply-form {
   display: flex;
+  align-items: flex-start;
   gap: .65rem;
   margin-top: .8rem;
   padding: .7rem;

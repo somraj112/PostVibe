@@ -92,6 +92,7 @@ export const serviceSlice = createSlice({
       const post = state.allPosts.find((item) => item._id === update._id);
       if (!post) return;
       post.text = update.text;
+      if (update.mentions) post.mentions = update.mentions;
       post.media = update.media;
       post.mediaType = update.mediaType;
       if (update.comments) post.comments = update.comments;

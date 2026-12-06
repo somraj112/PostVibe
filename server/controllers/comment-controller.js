@@ -2,6 +2,7 @@ const User = require("../models/user-model");
 const Post = require("../models/post-model");
 const Comment = require("../models/comment-model");
 const mongoose = require("mongoose");
+const { resolveMentions } = require("../services/mentions");
 
 exports.addComment = async (req, res) => {
   try {
@@ -10,7 +11,7 @@ exports.addComment = async (req, res) => {
     if (!id) {
       return res.status(400).json({ msg: "id is required !" });
     }
-    if (!text) {
+    if (typeof text !== "string" || !text.trim()) {
       return res.status(400).json({ msg: "No comment is added !" });
     }
     const postExists = await Post.findById(id);
@@ -19,6 +20,7 @@ exports.addComment = async (req, res) => {
     }
     const comment = new Comment({
       text,
+      mentions: await resolveMentions(text),
       admin: req.user._id,
       post: postExists._id,
     });
@@ -96,7 +98,7 @@ exports.editComment = async (req, res) => {
     if (!id) {
       return res.status(400).json({ msg: "Id is required !" });
     }
-    if (!text) {
+    if (typeof text !== "string" || !text.trim()) {
       return res.status(400).json({ msg: "No text to update !" });
     }
 
@@ -112,6 +114,7 @@ exports.editComment = async (req, res) => {
     }
 
     commentExists.text = text;
+    commentExists.mentions = await resolveMentions(text, commentExists.mentions);
     await commentExists.save();
 
     res.status(200).json({ msg: "Comment updated !" });

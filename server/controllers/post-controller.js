@@ -1,6 +1,7 @@
 const User = require("../models/user-model");
 const Post = require("../models/post-model");
 const Comment = require("../models/comment-model");
+const { resolveMentions } = require("../services/mentions");
 const {
   mediaError,
   removePostMedia,
@@ -17,8 +18,9 @@ exports.addPost = async (req, res) => {
         throw mediaError(400, "Write something or attach an image or video.");
       }
 
+      const mentions = await resolveMentions(text);
       const media = attachment ? await uploadPostMedia(attachment) : {};
-      const post = new Post({ text, admin: req.user._id, ...media });
+      const post = new Post({ text, mentions, admin: req.user._id, ...media });
 
       try {
         await post.save();
@@ -208,6 +210,7 @@ exports.editPost = async (req, res) => {
       const fieldsToUpdate = {};
       if (typeof fields.text === "string") {
         fieldsToUpdate.text = fields.text;
+        fieldsToUpdate.mentions = await resolveMentions(fields.text, postExists.mentions);
       }
       if (!attachment && !postExists.media && !((fieldsToUpdate.text ?? postExists.text)?.trim())) {
         throw mediaError(400, "Write something or attach an image or video.");

@@ -1,0 +1,77 @@
+.pv-mention-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.pv-mention-input > textarea,
+.pv-mention-input > input {
+  display: block;
+  width: 100%;
+  font: inherit;
+}
+
+.pv-edit-comment-input {
+  padding: .65rem;
+  border: 1px solid var(--pv-control-line);
+  border-radius: .6rem;
+  background: var(--pv-surface);
+  color: var(--pv-text);
+  resize: vertical;
+}
+
+.pv-mention-options {
+  max-height: 12rem;
+  overflow-y: auto;
+  margin: .35rem 0 0;
+  padding: .25rem;
+  list-style: none;
+  border: 1px solid var(--pv-line);
+  border-radius: .65rem;
+  background: var(--pv-surface);
+  box-shadow: var(--pv-shadow);
+}
+
+.pv-mention-options li {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .35rem .5rem;
+  border-radius: .4rem;
+  color: var(--pv-text);
+  cursor: pointer;
+}
+
+.pv-mention-options li:hover,
+.pv-mention-options [aria-selected="true"] {
+  background: var(--pv-soft);
+}
+
+.pv-mention-options .pv-avatar {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}
+
+.pv-mention-options small {
+  display: block;
+  color: var(--pv-muted);
+}
+
+.pv-mention-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.pv-post-text a:not(.pv-mention-link) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pv-mention-link {
+  color: var(--pv-accent-text);
+  font-weight: 650;
+  text-underline-offset: .15em;
+}

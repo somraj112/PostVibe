@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { useDeleteCommentMutation } from "../../../redux/service";
 import { addCommentId, addCommentText, editCommentModal } from "../../../redux/slice";
+import MentionText from "../../common/MentionText";
 
 const Comments = ({ e: reply, postId }) => {
   const viewerId = useSelector((state) => state.service.myInfo?._id);
@@ -33,7 +34,7 @@ const Comments = ({ e: reply, postId }) => {
       </Avatar>
       <div className="pv-comment-text">
         <strong>{name}</strong>
-        <p>{reply.text}</p>
+        <p>{reply.text && <MentionText text={reply.text} mentions={reply.mentions} />}</p>
       </div>
       {reply.createdAt && dayjs(reply.createdAt).isValid() && (
         <time dateTime={reply.createdAt}>{dayjs(reply.createdAt).format("DD MMM YYYY")}</time>

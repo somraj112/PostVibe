@@ -8,6 +8,7 @@ const {
   followUser,
   updateProfile,
   searchUser,
+  suggestMentions,
   logout,
   myInfo,
 } = require("./controllers/user-controller");
@@ -49,6 +50,7 @@ router.get("/user/:id/connections/:kind", auth, userConnections);
 router.put("/user/follow/:id", auth, followUser);
 router.put("/update", auth, updateProfile);
 router.get("/users/search/:query", auth, searchUser);
+router.get("/users/mentions", auth, suggestMentions);
 router.post("/logout", logout);
 router.get("/me", auth, myInfo);
 

@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const mentionSchema = require("./mention-schema");
 
 const postSchema = new mongoose.Schema(
   {
@@ -9,6 +10,7 @@ const postSchema = new mongoose.Schema(
     text: {
       type: String,
     },
+    mentions: [mentionSchema],
     media: {
       type: String,
     },

@@ -5,7 +5,6 @@ import {
   DialogContent,
   DialogTitle,
   Stack,
-  TextField,
   useMediaQuery,
 } from "@mui/material";
 import { useEffect, useState } from "react";
@@ -13,10 +12,11 @@ import { useDispatch, useSelector } from "react-redux";
 import { editCommentModal } from "../../redux/slice";
 import { useEditCommentMutation } from "../../redux/service";
 import Loading from "../common/Loading";
+import MentionInput from "../common/MentionInput";
 import { Bounce, toast } from "react-toastify";
 
 const EditComment = () => {
-  const { openEditCommentModal, commentId, commentText } = useSelector(
+  const { openEditCommentModal, commentId, commentText, darkMode } = useSelector(
     (state) => state.service
   );
 
@@ -77,6 +77,7 @@ const EditComment = () => {
         onClose={handleClose}
         fullWidth
         fullScreen={_700 ? false : true}
+        PaperProps={{ "data-pv-theme": darkMode ? "dark" : "light" }}
       >
         {editCommentData?.isLoading ? (
           <Stack height={"20vh"}>
@@ -89,13 +90,12 @@ const EditComment = () => {
             </DialogTitle>
             <DialogContent>
               <Stack gap={2}>
-                <TextField
-                  variant="outlined"
-                  fullWidth
-                  multiline
+                <MentionInput
+                  className="pv-edit-comment-input"
+                  aria-label="Edit reply"
                   rows={3}
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onValueChange={setText}
                 />
                 <Button
                   variant="contained"

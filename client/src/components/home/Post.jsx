@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { useLikePostMutation, useRepostMutation } from "../../redux/service";
 import { addPostId, toggleMyMenu } from "../../redux/slice";
 import { getVideoPosterUrl } from "./videoPoster";
+import MentionText from "../common/MentionText";
 import "./Post.css";
 
 const formatTime = (timestamp) => {
@@ -115,7 +116,11 @@ const Post = ({ e: post, isDetail = false }) => {
         )}
       </header>
       <div className="pv-post-body">
-        {post.text && (isDetail ? (
+        {post.text && (post.mentions?.length ? (
+          <p className="pv-post-text">
+            <MentionText text={post.text} mentions={post.mentions} postPath={isDetail ? undefined : postPath} />
+          </p>
+        ) : isDetail ? (
           <p className="pv-post-text">{post.text}</p>
         ) : (
           <Link className="pv-post-text" to={postPath}>{post.text}</Link>

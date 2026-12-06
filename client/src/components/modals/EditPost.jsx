@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { useEditPostMutation, useSinglePostQuery } from "../../redux/service";
 import { editPostModal } from "../../redux/slice";
+import MentionInput from "../common/MentionInput";
 import PostAttachment from "./PostAttachment";
 import { appendPostAttachment } from "./postAttachmentUtils";
 import "./AddPost.css";
@@ -39,14 +40,14 @@ const EditPostForm = ({ post, myInfo, save, isSaving }) => {
         </Avatar>
         <strong>{myInfo?.userName}</strong>
       </div>
-      <textarea
+      <MentionInput
         autoFocus
         rows={4}
         aria-label="Edit your Vibe"
         placeholder="Start a Vibe…"
         value={text}
         disabled={isSaving}
-        onChange={(event) => setText(event.target.value)}
+        onValueChange={setText}
       />
       {error && <p className="pv-composer-error" role="alert">{error}</p>}
       <PostAttachment

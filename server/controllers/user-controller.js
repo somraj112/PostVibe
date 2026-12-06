@@ -351,6 +351,23 @@ exports.searchUser = async (req, res) => {
   }
 };
 
+exports.suggestMentions = async (req, res) => {
+  const prefix = req.query.prefix ?? "";
+  if (typeof prefix !== "string" || !/^[a-z0-9_]{0,30}$/i.test(prefix)) {
+    return res.status(400).json({ msg: "Invalid username prefix." });
+  }
+
+  try {
+    const username = prefix.toLowerCase();
+    const users = await User.find({
+      username: { $type: "string", $gte: username, $lt: `${username}\x7f` },
+    }).select("username userName profilePic").sort({ username: 1 }).limit(6).lean();
+    return res.json({ users });
+  } catch {
+    return res.status(500).json({ msg: "Couldn’t load mention suggestions." });
+  }
+};
+
 exports.logout = async (req, res) => {
   try {
     res.cookie("token", "", {
