@@ -103,7 +103,19 @@
   border-top: 1px solid var(--pv-line);
 }
 
+.pv-connections-list li {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.pv-connections-list .pv-button {
+  flex-shrink: 0;
+}
+
 .pv-connections-list a {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: .65rem;
@@ -113,6 +125,10 @@
   font-weight: 700;
   overflow-wrap: anywhere;
   text-decoration: none;
+}
+
+.pv-connections-list .pv-avatar {
+  flex-shrink: 0;
 }
 
 .pv-connections-list a:hover {

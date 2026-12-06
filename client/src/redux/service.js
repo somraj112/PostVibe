@@ -141,12 +141,16 @@ export const serviceApi = createApi({
     userConnections: builder.query({
       query: ({ id, kind }) => `user/${id}/connections/${kind}`,
       keepUnusedDataFor: 60,
-      providesTags: (_result, _error, { id, kind }) => [{ type: "Connections", id: `${id}:${kind}` }],
+      providesTags: (result, _error, { id, kind, viewerId }) => [
+        { type: "Connections", id: `${id}:${kind}` },
+        ...(result?.users ?? []).map((user) => ({ type: "Connections", id: `follow:${viewerId}:${user._id}` })),
+      ],
     }),
     followUser: builder.mutation({
-      query: ({ id }) => ({
+      query: ({ id, following }) => ({
         url: `user/follow/${id}`,
         method: "PUT",
+        body: typeof following === "boolean" ? { following } : undefined,
       }),
       invalidatesTags: (_result, error, { id, viewerId }) => error ? [] : [
         { type: "User", id },
@@ -154,6 +158,7 @@ export const serviceApi = createApi({
         { type: "SearchUser", id },
         { type: "Connections", id: `${id}:followers` },
         { type: "Connections", id: `${viewerId}:following` },
+        { type: "Connections", id: `follow:${viewerId}:${id}` },
       ],
     }),
     updateProfile: builder.mutation({

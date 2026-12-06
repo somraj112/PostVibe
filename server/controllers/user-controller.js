@@ -216,8 +216,18 @@ exports.userConnections = async (req, res) => {
     }
 
     const filter = kind === "followers" ? { _id: { $in: user.followers } } : { followers: user._id };
-    const users = await User.find(filter).select("userName profilePic").sort({ userName: 1, _id: 1 }).lean();
-    return res.json({ users });
+    const users = await User.find(filter, {
+      userName: 1,
+      profilePic: 1,
+      followers: { $elemMatch: { $eq: req.user._id } },
+    }).sort({ userName: 1, _id: 1 }).lean();
+
+    return res.json({
+      users: users.map(({ followers, ...account }) => ({
+        ...account,
+        isFollowing: Boolean(followers?.length),
+      })),
+    });
   } catch {
     return res.status(500).json({ msg: "Couldn’t load these accounts." });
   }
@@ -229,28 +239,22 @@ exports.followUser = async (req, res) => {
     if (!id) {
       return res.status(400).json({ msg: "Id is required !" });
     }
+    if (req.user._id.equals(id)) {
+      return res.status(400).json({ msg: "You can’t follow your own account." });
+    }
     const userExists = await User.findById(id);
     if (!userExists) {
       return res.status(400).json({ msg: "User don`t Exist !" });
     }
-    if (userExists.followers.includes(req.user._id)) {
-      await User.findByIdAndUpdate(
-        userExists._id,
-        {
-          $pull: { followers: req.user._id },
-        },
-        { new: true },
-      );
-      return res.status(201).json({ msg: `Unfollowed ${userExists.userName}` });
-    }
-    await User.findByIdAndUpdate(
-      userExists._id,
-      {
-        $push: { followers: req.user._id },
-      },
-      { new: true },
-    );
-    return res.status(201).json({ msg: `Following ${userExists.userName}` });
+    const requestedStatus = req.body?.following;
+    const following = typeof requestedStatus === "boolean"
+      ? requestedStatus
+      : !userExists.followers.includes(req.user._id);
+    const update = following
+      ? { $addToSet: { followers: req.user._id } }
+      : { $pull: { followers: req.user._id } };
+    await User.updateOne({ _id: userExists._id }, update);
+    return res.status(201).json({ msg: `${following ? "Following" : "Unfollowed"} ${userExists.userName}` });
   } catch (err) {
     res.status(400).json({ msg: "Error in followUser !", err: err.message });
   }

@@ -2,11 +2,13 @@ import { Avatar, Dialog, DialogContent, DialogTitle } from "@mui/material";
 import { FiX } from "react-icons/fi";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
+import FollowButton from "../../../components/common/FollowButton";
 import { useUserConnectionsQuery } from "../../../redux/service";
 
 const ProfileConnections = ({ id, kind, onClose }) => {
-  const darkMode = useSelector((state) => state.service.darkMode);
-  const { currentData, isFetching, isError, refetch } = useUserConnectionsQuery({ id, kind }, {
+  const { darkMode, myInfo } = useSelector((state) => state.service);
+  const viewerId = myInfo?._id;
+  const { currentData, isFetching, isError, refetch } = useUserConnectionsQuery({ id, kind, viewerId }, {
     refetchOnMountOrArgChange: true,
   });
   const users = currentData?.users ?? [];
@@ -47,6 +49,7 @@ const ProfileConnections = ({ id, kind, onClose }) => {
                   </Avatar>
                   <span>{user.userName}</span>
                 </Link>
+                <FollowButton user={user} viewerId={viewerId} isFollowing={user.isFollowing} disabled={isFetching} />
               </li>
             ))}
           </ul>
