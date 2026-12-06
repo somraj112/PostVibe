@@ -1,10 +1,12 @@
 import { Avatar } from "@mui/material";
+import { useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, NavLink, Outlet, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useFollowUserMutation, useUserDetailsQuery } from "../../../redux/service";
 import { editProfileModal } from "../../../redux/slice";
+import ProfileConnections from "./ProfileConnections";
 import "./Profile.css";
 
 const tabs = [
@@ -17,6 +19,7 @@ const ProfileLayout = () => {
   const { id } = useParams();
   const { myInfo } = useSelector((state) => state.service);
   const dispatch = useDispatch();
+  const [connections, setConnections] = useState(null);
   const { currentData, isFetching, isError, refetch } = useUserDetailsQuery(id, { skip: !id });
   const [followUser, { isLoading: isFollowingRequest }] = useFollowUserMutation();
   const user = currentData?.user;
@@ -44,11 +47,12 @@ const ProfileLayout = () => {
 
   const isOwnProfile = user._id === myInfo?._id;
   const followers = user.followers ?? [];
+  const followingCount = currentData.followingCount;
   const isFollowing = followers.some((follower) => (follower?._id ?? follower) === myInfo?._id);
 
   const handleFollow = async () => {
     try {
-      await followUser(user._id).unwrap();
+      await followUser({ id: user._id, viewerId: myInfo?._id }).unwrap();
     } catch {
       toast.error("Couldn’t update your follow status. Try again.");
     }
@@ -66,9 +70,14 @@ const ProfileLayout = () => {
           <div className="pv-profile-details">
             <h1 id="pv-profile-name">{user.userName}</h1>
             {user.bio && <p className="pv-profile-bio">{user.bio}</p>}
-            <p className="pv-profile-followers">
-              <strong>{followers.length.toLocaleString()}</strong> {followers.length === 1 ? "follower" : "followers"}
-            </p>
+            <div className="pv-profile-connections">
+              <button type="button" aria-haspopup="dialog" onClick={() => setConnections({ id, kind: "followers" })}>
+                <strong>{followers.length.toLocaleString()}</strong> {followers.length === 1 ? "follower" : "followers"}
+              </button>
+              <button type="button" aria-haspopup="dialog" onClick={() => setConnections({ id, kind: "following" })}>
+                {followingCount != null && <><strong>{followingCount.toLocaleString()}</strong>{" "}</>}following
+              </button>
+            </div>
           </div>
           {isOwnProfile ? (
             <button
@@ -96,6 +105,9 @@ const ProfileLayout = () => {
         </nav>
       </div>
       <Outlet context={{ user, isOwnProfile }} />
+      {connections?.id === id && (
+        <ProfileConnections {...connections} onClose={() => setConnections(null)} />
+      )}
     </section>
   );
 };

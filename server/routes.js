@@ -4,6 +4,7 @@ const {
   login,
   googleLogin,
   userDetails,
+  userConnections,
   followUser,
   updateProfile,
   searchUser,
@@ -44,6 +45,7 @@ router.get("/health", async (req, res) => {
 });
 
 router.get("/user/:id", auth, userDetails);
+router.get("/user/:id/connections/:kind", auth, userConnections);
 router.put("/user/follow/:id", auth, followUser);
 router.put("/update", auth, updateProfile);
 router.get("/users/search/:query", auth, searchUser);

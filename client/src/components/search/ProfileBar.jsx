@@ -11,7 +11,7 @@ const ProfileBar = ({ user, viewerId, isRefreshing }) => {
 
   const handleFollow = async () => {
     try {
-      await followUser(user._id).unwrap();
+      await followUser({ id: user._id, viewerId }).unwrap();
     } catch {
       toast.error("Couldn’t update your follow status. Try again.");
     }

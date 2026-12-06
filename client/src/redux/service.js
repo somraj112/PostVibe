@@ -30,7 +30,7 @@ export const serviceApi = createApi({
     credentials: "include",
   }),
   keepUnusedDataFor: 60 * 60 * 24 * 7,
-  tagTypes: ["Post", "User", "SearchUser", "Me"],
+  tagTypes: ["Post", "User", "SearchUser", "Me", "Connections"],
   endpoints: (builder) => ({
     signin: builder.mutation({
       query: (data) => ({
@@ -138,12 +138,23 @@ export const serviceApi = createApi({
       }),
       providesTags: (result) => (result?.users ?? []).map(({ _id }) => ({ type: "SearchUser", id: _id })),
     }),
+    userConnections: builder.query({
+      query: ({ id, kind }) => `user/${id}/connections/${kind}`,
+      keepUnusedDataFor: 60,
+      providesTags: (_result, _error, { id, kind }) => [{ type: "Connections", id: `${id}:${kind}` }],
+    }),
     followUser: builder.mutation({
-      query: (id) => ({
+      query: ({ id }) => ({
         url: `user/follow/${id}`,
         method: "PUT",
       }),
-      invalidatesTags: (_result, error, id) => error ? [] : [{ type: "User", id }, { type: "SearchUser", id }],
+      invalidatesTags: (_result, error, { id, viewerId }) => error ? [] : [
+        { type: "User", id },
+        { type: "User", id: viewerId },
+        { type: "SearchUser", id },
+        { type: "Connections", id: `${id}:followers` },
+        { type: "Connections", id: `${viewerId}:following` },
+      ],
     }),
     updateProfile: builder.mutation({
       query: (data) => ({
@@ -151,7 +162,7 @@ export const serviceApi = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Me", "User", "SearchUser"],
+      invalidatesTags: ["Me", "User", "SearchUser", "Connections"],
     }),
 
     addPost: builder.mutation({
@@ -322,6 +333,7 @@ export const {
   useMyInfoQuery,
   useLogoutMeMutation,
   useUserDetailsQuery,
+  useUserConnectionsQuery,
   useSearchUsersQuery,
   useAllPostQuery,
   useFollowUserMutation,

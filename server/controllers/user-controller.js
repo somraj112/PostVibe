@@ -3,6 +3,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const formidable = require("formidable");
 const cloudinary = require("../config/cloudinary");
+const { isObjectIdOrHexString } = require("mongoose");
 const { OAuth2Client } = require("google-auth-library");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -185,7 +186,7 @@ exports.userDetails = async (req, res) => {
     }
     const user = await User.findById(id)
       .select("-password")
-      .populate("followers")
+      .populate("followers", "_id")
       .populate({
         path: "threads",
         populate: [{ path: "likes" }, { path: "comments" }, { path: "admin" }],
@@ -195,9 +196,30 @@ exports.userDetails = async (req, res) => {
         path: "reposts",
         populate: [{ path: "likes" }, { path: "comments" }, { path: "admin" }],
       });
-    res.status(200).json({ msg: "User Details Fetched !", user });
+    const followingCount = user ? await User.countDocuments({ followers: user._id }) : 0;
+    res.status(200).json({ msg: "User Details Fetched !", user, followingCount });
   } catch (err) {
     res.status(400).json({ msg: "Error in userDetails !", err: err.message });
+  }
+};
+
+exports.userConnections = async (req, res) => {
+  const { id, kind } = req.params;
+  if (!isObjectIdOrHexString(id) || !["followers", "following"].includes(kind)) {
+    return res.status(400).json({ msg: "Invalid profile or connection type." });
+  }
+
+  try {
+    const user = await User.findById(id).select("followers").lean();
+    if (!user) {
+      return res.status(404).json({ msg: "Profile unavailable." });
+    }
+
+    const filter = kind === "followers" ? { _id: { $in: user.followers } } : { followers: user._id };
+    const users = await User.find(filter).select("userName profilePic").sort({ userName: 1, _id: 1 }).lean();
+    return res.json({ users });
+  } catch {
+    return res.status(500).json({ msg: "Couldn’t load these accounts." });
   }
 };
 

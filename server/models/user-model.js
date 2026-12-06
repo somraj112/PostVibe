@@ -77,4 +77,6 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+userSchema.index({ followers: 1 });
+
 module.exports = mongoose.model("user", userSchema);
