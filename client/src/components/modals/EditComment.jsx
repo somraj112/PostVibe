@@ -111,9 +111,9 @@ const EditComment = () => {
                 <Button
                   variant="contained"
                   sx={{
-                    bgcolor: "black",
-                    color: "white",
-                    ":hover": { bgcolor: "gray" },
+                    bgcolor: darkMode ? "var(--pv-accent)" : "black",
+                    color: darkMode ? "var(--pv-on-accent)" : "white",
+                    ":hover": { bgcolor: darkMode ? "var(--pv-accent-hover)" : "gray" },
                   }}
                   onClick={handleEdit}
                 >

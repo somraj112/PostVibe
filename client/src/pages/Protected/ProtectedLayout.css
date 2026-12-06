@@ -16,22 +16,41 @@
   --pv-font: Inter, "Segoe UI", system-ui, sans-serif;
 }
 
-[data-pv-theme="dark"] {
+[data-pv-theme="dark"],
+body:has(.pv-shell[data-pv-theme="dark"]) .MuiMenu-paper {
   --pv-bg: var(--pv-canvas-dark);
-  --pv-surface: #2c201c;
-  --pv-soft: #382823;
-  --pv-highlight: #512d23;
-  --pv-line: #5d3d32;
-  --pv-control-line: #aa7d6a;
-  --pv-text: #fff2e7;
-  --pv-muted: #e2baaa;
-  --pv-accent: #f4a07c;
-  --pv-accent-hover: #ffc3a7;
-  --pv-accent-text: #ffb398;
-  --pv-on-accent: #321915;
-  --pv-focus: #ffab85;
-  --pv-shadow: 0 10px 30px #11090455;
+  --pv-header-bg: #0b0a0b;
+  --pv-surface: #101011;
+  --pv-raised: #151415;
+  --pv-field: #0c0c0d;
+  --pv-soft: #1d1b1c;
+  --pv-highlight: #2d211d;
+  --pv-line: #30292a;
+  --pv-control-line: #706365;
+  --pv-text: #f1ebe7;
+  --pv-muted: #b8adaa;
+  --pv-accent: #db8b63;
+  --pv-accent-hover: #ec9f79;
+  --pv-accent-text: #edaa86;
+  --pv-on-accent: #121011;
+  --pv-focus: #f0ad8b;
+  --pv-shadow: 0 10px 30px #0009;
   color-scheme: dark;
+}
+
+[data-pv-theme="dark"].MuiDialog-paper,
+body:has(.pv-shell[data-pv-theme="dark"]) .MuiMenu-paper {
+  background: var(--pv-raised);
+  color: var(--pv-text);
+  box-shadow: var(--pv-shadow);
+}
+
+body:has(.pv-shell[data-pv-theme="dark"]) .MuiMenu-paper .link {
+  color: inherit;
+}
+
+body:has(.pv-shell[data-pv-theme="dark"]) .MuiMenu-paper .MuiMenuItem-root:is(:hover, .Mui-focusVisible) {
+  background: var(--pv-highlight);
 }
 
 .pv-shell {
@@ -46,7 +65,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--pv-bg);
+  background: var(--pv-header-bg, var(--pv-bg));
   border-bottom: 1px solid var(--pv-line);
 }
 
@@ -74,6 +93,14 @@
 
 .pv-brand svg {
   font-size: 1.75rem;
+}
+
+[data-pv-theme="dark"] .pv-brand {
+  color: var(--pv-text);
+}
+
+[data-pv-theme="dark"] .pv-brand svg {
+  color: var(--pv-accent);
 }
 
 .pv-nav,
@@ -116,6 +143,10 @@
 [data-pv-theme] .pv-icon-button:focus-visible {
   outline: 2px solid var(--pv-focus);
   outline-offset: 3px;
+}
+
+[data-pv-theme="dark"] .pv-button-outline {
+  color: var(--pv-text);
 }
 
 .pv-main {
@@ -279,7 +310,7 @@ a.pv-button-primary:hover,
     justify-content: space-evenly;
     padding: .35rem .5rem calc(.35rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--pv-line);
-    background: var(--pv-bg);
+    background: var(--pv-header-bg, var(--pv-bg));
   }
 
   .pv-nav-back {

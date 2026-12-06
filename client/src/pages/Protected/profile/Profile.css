@@ -86,7 +86,7 @@
 .pv-connections-dialog.MuiDialog-paper {
   border: 1px solid var(--pv-line);
   border-radius: .95rem;
-  background: var(--pv-surface);
+  background: var(--pv-raised, var(--pv-surface));
   color: var(--pv-text);
   font-family: var(--pv-font);
 }
@@ -176,6 +176,11 @@
   background: var(--pv-highlight);
   color: var(--pv-accent-text);
   font-weight: 700;
+}
+
+[data-pv-theme="dark"] .pv-profile-tabs a.active {
+  background: transparent;
+  color: var(--pv-text);
 }
 
 .pv-profile-empty {

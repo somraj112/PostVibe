@@ -1,6 +1,6 @@
 :root {
   --pv-canvas-light: #fff7eb;
-  --pv-canvas-dark: #211815;
+  --pv-canvas-dark: #080809;
 }
 
 html:has(.pv-shell),

@@ -14,7 +14,7 @@
   padding: .65rem;
   border: 1px solid var(--pv-control-line);
   border-radius: .6rem;
-  background: var(--pv-surface);
+  background: var(--pv-field, var(--pv-surface));
   color: var(--pv-text);
   resize: vertical;
 }
@@ -27,7 +27,7 @@
   list-style: none;
   border: 1px solid var(--pv-line);
   border-radius: .65rem;
-  background: var(--pv-surface);
+  background: var(--pv-raised, var(--pv-surface));
   box-shadow: var(--pv-shadow);
 }
 

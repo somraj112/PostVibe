@@ -15,7 +15,7 @@
   padding: .45rem .6rem;
   border: 1px solid var(--pv-control-line);
   border-radius: .6rem;
-  background: var(--pv-surface);
+  background: var(--pv-field, var(--pv-surface));
   color: var(--pv-text);
   font: inherit;
 }

@@ -167,6 +167,6 @@ a.pv-post-author:hover {
   max-height: 29rem;
   margin-top: .7rem;
   border-radius: .7rem;
-  background: #211815;
+  background: var(--pv-field, #211815);
   object-fit: contain;
 }

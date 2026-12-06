@@ -1,7 +1,7 @@
 .pv-composer.MuiDialog-paper {
   border: 1px solid var(--pv-line);
   border-radius: 1rem;
-  background: var(--pv-surface);
+  background: var(--pv-raised, var(--pv-surface));
   color: var(--pv-text);
   box-shadow: var(--pv-shadow);
   font-family: var(--pv-font);
@@ -55,7 +55,7 @@
   border: 1px solid var(--pv-control-line);
   border-radius: .75rem;
   padding: .75rem;
-  background: var(--pv-surface);
+  background: var(--pv-field, var(--pv-surface));
   color: var(--pv-text);
   font: inherit;
   line-height: 1.5;
