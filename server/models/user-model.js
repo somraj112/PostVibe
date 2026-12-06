@@ -43,6 +43,18 @@ const userSchema = new mongoose.Schema(
       type: String,
     },
 
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+
+    website: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+    },
+
     profilePic: {
       type: String,
       default:

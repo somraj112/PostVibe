@@ -48,7 +48,7 @@
   align-items: flex-start;
 }
 
-.pv-composer-form textarea {
+.pv-composer-form .pv-mention-input > textarea {
   width: 100%;
   min-height: 6rem;
   resize: vertical;
@@ -61,11 +61,11 @@
   line-height: 1.5;
 }
 
-.pv-composer-form textarea::placeholder {
+.pv-composer-form .pv-mention-input > textarea::placeholder {
   color: var(--pv-muted);
 }
 
-.pv-composer-form textarea:focus-visible {
+.pv-composer-form .pv-mention-input > textarea:focus-visible {
   outline: 2px solid var(--pv-focus);
   outline-offset: 2px;
 }

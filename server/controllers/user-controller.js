@@ -282,13 +282,35 @@ exports.updateProfile = async (req, res) => {
           updates.bio = fields.text;
         }
 
+        if (fields.userName !== undefined) {
+          const displayName = typeof fields.userName === "string" ? fields.userName.trim() : "";
+          if (!displayName || displayName.length > 80) {
+            return res.status(400).json({ field: "userName", msg: "Enter a display name of 1–80 characters." });
+          }
+          updates.userName = displayName;
+        }
+
+        if (fields.location !== undefined) {
+          if (typeof fields.location !== "string" || fields.location.trim().length > 100) {
+            return res.status(400).json({ field: "location", msg: "Enter a location of up to 100 characters." });
+          }
+          updates.location = fields.location.trim();
+        }
+
+        if (fields.website !== undefined) {
+          updates.website = normalizeProfileWebsite(fields.website);
+          if (updates.website === null) {
+            return res.status(400).json({ field: "website", msg: "Enter a website URL starting with https:// or http://." });
+          }
+        }
+
         if (fields.username !== undefined) {
           updates.username = normalizeUsername(fields.username);
           if (!updates.username) {
-            return res.status(400).json({ msg: "Use 3–30 letters, numbers, or underscores for your username." });
+            return res.status(400).json({ field: "username", msg: "Use 3–30 letters, numbers, or underscores for your username." });
           }
           if (await User.exists({ username: updates.username, _id: { $ne: req.user._id } })) {
-            return res.status(409).json({ msg: "That username is already taken." });
+            return res.status(409).json({ field: "username", msg: "That username is already taken." });
           }
         }
 
@@ -310,11 +332,12 @@ exports.updateProfile = async (req, res) => {
         return res.status(200).json({
           msg: "Profile updated successfully!",
           username: updates.username ?? previousUser.username,
+          profileFields: { userName: updates.userName, location: updates.location, website: updates.website },
         });
       } catch (err) {
         if (uploadedImage && !previousUser) await removeProfileImage(uploadedImage.public_id);
         if (isUsernameConflict(err)) {
-          return res.status(409).json({ msg: "That username is already taken." });
+          return res.status(409).json({ field: "username", msg: "That username is already taken." });
         }
         return res.status(400).json({
           msg: "Error updating profile!",
@@ -327,6 +350,20 @@ exports.updateProfile = async (req, res) => {
       msg: "Error in updateProfile!",
       err: err.message,
     });
+  }
+};
+
+const normalizeProfileWebsite = (value) => {
+  if (typeof value !== "string") return null;
+  const website = value.trim();
+  if (!website) return "";
+  if (website.length > 2048 || !/^https?:\/\//i.test(website)) return null;
+
+  try {
+    const url = new URL(website);
+    return url.username || url.password || url.href.length > 2048 ? null : url.href;
+  } catch {
+    return null;
   }
 };
 

@@ -1,6 +1,7 @@
 import { Avatar } from "@mui/material";
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { FiLink, FiMapPin } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, NavLink, Outlet, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -46,6 +47,7 @@ const ProfileLayout = () => {
   }
 
   const isOwnProfile = user._id === myInfo?._id;
+  const website = /^https?:\/\//i.test(user.website ?? "") ? user.website : null;
   const followers = user.followers ?? [];
   const followingCount = currentData.followingCount;
   const isFollowing = followers.some((follower) => (follower?._id ?? follower) === myInfo?._id);
@@ -71,6 +73,19 @@ const ProfileLayout = () => {
             <h1 id="pv-profile-name">{user.userName}</h1>
             {user.username && <p className="pv-profile-username">@{user.username}</p>}
             {user.bio && <p className="pv-profile-bio">{user.bio}</p>}
+            {(user.location || website) && (
+              <ul className="pv-profile-metadata" aria-label="Profile details">
+                {user.location && <li><FiMapPin aria-hidden="true" /> <span>{user.location}</span></li>}
+                {website && (
+                  <li>
+                    <FiLink aria-hidden="true" />
+                    <a href={website} target="_blank" rel="noopener noreferrer">
+                      {website.replace(/^https?:\/\//i, "")}
+                    </a>
+                  </li>
+                )}
+              </ul>
+            )}
             <div className="pv-profile-connections">
               <button type="button" aria-haspopup="dialog" onClick={() => setConnections({ id, kind: "followers" })}>
                 <strong>{followers.length.toLocaleString()}</strong> {followers.length === 1 ? "follower" : "followers"}

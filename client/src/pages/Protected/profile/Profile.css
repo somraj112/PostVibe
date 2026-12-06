@@ -55,6 +55,34 @@
   font-size: .9rem;
 }
 
+.pv-profile-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .85rem;
+  margin-top: .5rem;
+  list-style: none;
+  color: var(--pv-muted);
+  font-size: .9rem;
+}
+
+.pv-profile-metadata li {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+  min-width: 0;
+}
+
+.pv-profile-metadata svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: .2rem;
+}
+
+.pv-profile-metadata a {
+  color: var(--pv-accent-text);
+  text-underline-offset: .15em;
+}
+
 .pv-connections-list .pv-profile-username {
   display: block;
   font-weight: 400;

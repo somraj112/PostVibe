@@ -14,13 +14,17 @@ const EditProfile = () => {
   const fileInput = useRef();
   const [picture, setPicture] = useState(null);
   const [preview, setPreview] = useState("");
-  const [usernameDraft, setUsernameDraft] = useState(null);
-  const [bioDraft, setBioDraft] = useState(null);
+  const [draft, setDraft] = useState({});
   const [error, setError] = useState(null);
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
 
-  const username = usernameDraft ?? myInfo?.username ?? "";
-  const bio = bioDraft ?? myInfo?.bio ?? "";
+  const valueFor = (field) => draft[field] ?? myInfo?.[field] ?? "";
+
+  const changeField = (field) => (event) => {
+    const { value } = event.target;
+    setDraft((current) => ({ ...current, [field]: value }));
+    if (error?.field === field) setError(null);
+  };
 
   useEffect(() => {
     if (!picture) {
@@ -35,8 +39,7 @@ const EditProfile = () => {
   const close = () => {
     dispatch(editProfileModal(false));
     setPicture(null);
-    setUsernameDraft(null);
-    setBioDraft(null);
+    setDraft({});
     setError(null);
   };
 
@@ -44,15 +47,19 @@ const EditProfile = () => {
     event.preventDefault();
     setError(null);
     const data = new FormData();
-    const normalizedUsername = username.trim().toLowerCase();
-    if (usernameDraft !== null && normalizedUsername !== myInfo?.username) {
+    const normalizedUsername = valueFor("username").trim().toLowerCase();
+    if (draft.username !== undefined && normalizedUsername !== myInfo?.username) {
       if (!/^[a-z0-9_]{3,30}$/.test(normalizedUsername)) {
         setError({ field: "username", message: "Use 3–30 letters, numbers, or underscores." });
         return;
       }
       data.append("username", normalizedUsername);
     }
-    if (bioDraft !== null && bio !== (myInfo?.bio ?? "")) data.append("text", bio);
+    if (draft.bio !== undefined && draft.bio !== (myInfo?.bio ?? "")) data.append("text", draft.bio);
+    const profileFields = ["userName", "location", "website"].filter((field) =>
+      draft[field] !== undefined && draft[field].trim() !== (myInfo?.[field] ?? ""),
+    );
+    for (const field of profileFields) data.append(field, draft[field].trim());
     if (picture) data.append("media", picture);
     if (data.keys().next().done) {
       close();
@@ -65,12 +72,16 @@ const EditProfile = () => {
         setError({ field: "username", message: "Couldn’t save your username. Try again shortly." });
         return;
       }
+      if (profileFields.some((field) => typeof result.profileFields?.[field] !== "string")) {
+        setError({ message: "Couldn’t save all your profile changes. Try again shortly." });
+        return;
+      }
       toast.success(result.msg);
       close();
-    } catch (error) {
+    } catch (failure) {
       setError({
-        field: data.has("username") && [400, 409].includes(error.status) ? "username" : null,
-        message: error.data?.msg || "Couldn’t update your profile. Try again.",
+        field: failure.data?.field ?? (data.has("username") && failure.status === 409 ? "username" : null),
+        message: failure.data?.msg || "Couldn’t update your profile. Try again.",
       });
     }
   };
@@ -95,6 +106,7 @@ const EditProfile = () => {
           "& .MuiInputBase-root": { color: "var(--pv-text)" },
           "& .MuiInputLabel-root:not(.Mui-error), & .MuiFormHelperText-root:not(.Mui-error)": { color: "var(--pv-muted)" },
           "& .MuiOutlinedInput-root:not(.Mui-error) .MuiOutlinedInput-notchedOutline": { borderColor: "var(--pv-control-line)" },
+          "& .MuiInputBase-input.Mui-disabled": { WebkitTextFillColor: "var(--pv-muted)" },
         }}>
           <Stack alignItems="center" spacing={1}>
             <Avatar className="pv-avatar" src={preview || myInfo?.profilePic} alt="" sx={{ width: 96, height: 96 }} />
@@ -109,22 +121,47 @@ const EditProfile = () => {
               onChange={(event) => setPicture(event.target.files[0] ?? null)}
             />
           </Stack>
-          <TextField label="Display name" value={myInfo?.userName ?? ""} InputProps={{ readOnly: true }} />
+          <TextField
+            label="Display name"
+            value={valueFor("userName")}
+            onChange={changeField("userName")}
+            required
+            disabled={isLoading}
+            error={error?.field === "userName"}
+            helperText={error?.field === "userName" ? error.message : undefined}
+            inputProps={{ maxLength: 80, autoComplete: "name" }}
+          />
           <TextField
             label="Username"
-            value={username}
-            onChange={(event) => {
-              setUsernameDraft(event.target.value);
-              if (error?.field === "username") setError(null);
-            }}
+            value={valueFor("username")}
+            onChange={changeField("username")}
             disabled={isLoading}
             error={error?.field === "username"}
             helperText={error?.field === "username" ? error.message : "3–30 letters, numbers, or underscores."}
             autoComplete="off"
             inputProps={{ autoCapitalize: "none", spellCheck: false }}
           />
-          <TextField label="Email" value={myInfo?.email ?? ""} InputProps={{ readOnly: true }} />
-          <TextField label="Bio" value={bio} onChange={(event) => setBioDraft(event.target.value)} disabled={isLoading} multiline />
+          <TextField label="Email" value={myInfo?.email ?? ""} disabled />
+          <TextField label="Bio" value={valueFor("bio")} onChange={changeField("bio")} disabled={isLoading} multiline />
+          <TextField
+            label="Location"
+            value={valueFor("location")}
+            onChange={changeField("location")}
+            disabled={isLoading}
+            error={error?.field === "location"}
+            helperText={error?.field === "location" ? error.message : undefined}
+            inputProps={{ maxLength: 100 }}
+          />
+          <TextField
+            label="Website"
+            type="url"
+            value={valueFor("website")}
+            onChange={changeField("website")}
+            disabled={isLoading}
+            error={error?.field === "website"}
+            helperText={error?.field === "website" ? error.message : undefined}
+            inputProps={{ maxLength: 2048, autoComplete: "url" }}
+          />
           {error && !error.field && <p role="alert">{error.message}</p>}
           <button className="pv-button pv-button-primary" type="submit" disabled={isLoading}>
             {isLoading ? "Saving…" : "Save changes"}
