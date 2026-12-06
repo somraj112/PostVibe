@@ -8,6 +8,13 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    username: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      match: /^[a-z0-9_]{3,30}$/,
+    },
+
     email: {
       type: String,
       required: true,
@@ -78,5 +85,6 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ followers: 1 });
+userSchema.index({ username: 1 }, { unique: true, partialFilterExpression: { username: { $type: "string" } } });
 
 module.exports = mongoose.model("user", userSchema);

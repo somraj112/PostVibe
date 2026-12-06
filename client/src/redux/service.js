@@ -136,7 +136,7 @@ export const serviceApi = createApi({
         url: `users/search/${encodeURIComponent(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))}`,
         method: "GET",
       }),
-      providesTags: (result) => (result?.users ?? []).map(({ _id }) => ({ type: "SearchUser", id: _id })),
+      providesTags: (result) => ["SearchUser", ...(result?.users ?? []).map(({ _id }) => ({ type: "SearchUser", id: _id }))],
     }),
     userConnections: builder.query({
       query: ({ id, kind }) => `user/${id}/connections/${kind}`,
@@ -167,7 +167,7 @@ export const serviceApi = createApi({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Me", "User", "SearchUser", "Connections"],
+      invalidatesTags: (_result, error) => error ? [] : ["Me", "User", "SearchUser", "Connections"],
     }),
 
     addPost: builder.mutation({

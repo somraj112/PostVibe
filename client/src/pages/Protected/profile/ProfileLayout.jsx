@@ -69,6 +69,7 @@ const ProfileLayout = () => {
           </Avatar>
           <div className="pv-profile-details">
             <h1 id="pv-profile-name">{user.userName}</h1>
+            {user.username && <p className="pv-profile-username">@{user.username}</p>}
             {user.bio && <p className="pv-profile-bio">{user.bio}</p>}
             <div className="pv-profile-connections">
               <button type="button" aria-haspopup="dialog" onClick={() => setConnections({ id, kind: "followers" })}>

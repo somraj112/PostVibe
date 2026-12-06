@@ -47,7 +47,10 @@ const ProfileConnections = ({ id, kind, onClose }) => {
                   <Avatar className="pv-avatar" src={user.profilePic} alt="">
                     {user.userName?.trim().charAt(0).toUpperCase()}
                   </Avatar>
-                  <span>{user.userName}</span>
+                  <span>
+                    {user.userName}
+                    {user.username && <span className="pv-profile-username">@{user.username}</span>}
+                  </span>
                 </Link>
                 <FollowButton user={user} viewerId={viewerId} isFollowing={user.isFollowing} disabled={isFetching} />
               </li>

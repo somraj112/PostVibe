@@ -15,6 +15,7 @@ const ProfileBar = ({ user, viewerId, isRefreshing }) => {
         </Avatar>
         <span className="pv-search-identity">
           <strong>{user.userName}</strong>
+          {user.username && <span className="pv-search-bio">@{user.username}</span>}
           {user.bio && <span className="pv-search-bio">{user.bio}</span>}
           <span className="pv-search-followers">
             {followers.length.toLocaleString()} {followers.length === 1 ? "follower" : "followers"}

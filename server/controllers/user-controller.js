@@ -5,12 +5,13 @@ const formidable = require("formidable");
 const cloudinary = require("../config/cloudinary");
 const { isObjectIdOrHexString } = require("mongoose");
 const { OAuth2Client } = require("google-auth-library");
+const { createUserWithUsername, isUsernameConflict, normalizeUsername } = require("../services/usernames");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 exports.signin = async (req, res) => {
   try {
     const { userName, email, password } = req.body;
-    if (!userName || !email || !password) {
+    if (typeof userName !== "string" || !userName.trim() || !email || !password) {
       return res
         .status(400)
         .json({ msg: "userName , email and password are required !" });
@@ -25,12 +26,11 @@ exports.signin = async (req, res) => {
     if (!hashedPassword) {
       return res.status(400).json({ msg: "Error in password hashing !" });
     }
-    const user = new User({
+    const result = await createUserWithUsername({
       userName,
       email,
       password: hashedPassword,
     });
-    const result = await user.save();
     if (!result) {
       return res.status(400).json({ msg: "Error while saving user !" });
     }
@@ -143,7 +143,7 @@ exports.googleLogin = async (req, res) => {
       }
     } else {
       // Create new Google user
-      user = await User.create({
+      user = await createUserWithUsername({
         userName: name || email.split("@")[0],
         email,
         googleId,
@@ -218,6 +218,7 @@ exports.userConnections = async (req, res) => {
     const filter = kind === "followers" ? { _id: { $in: user.followers } } : { followers: user._id };
     const users = await User.find(filter, {
       userName: 1,
+      username: 1,
       profilePic: 1,
       followers: { $elemMatch: { $eq: req.user._id } },
     }).sort({ userName: 1, _id: 1 }).lean();
@@ -262,15 +263,11 @@ exports.followUser = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const userExists = await User.findById(req.user._id);
-
-    if (!userExists) {
-      return res.status(404).json({ msg: "No such user!" });
-    }
-
     const form = formidable({});
 
     form.parse(req, async (err, fields, files) => {
+      let uploadedImage;
+      let previousUser;
       try {
         if (err) {
           return res.status(400).json({
@@ -279,45 +276,45 @@ exports.updateProfile = async (req, res) => {
           });
         }
 
-        // Update bio
-        if (fields.text) {
-          await User.findByIdAndUpdate(
-            req.user._id,
-            { bio: fields.text },
-            { new: true },
-          );
+        const updates = {};
+        if (typeof fields.text === "string") {
+          updates.bio = fields.text;
         }
 
-        // Update profile picture
-        if (files.media) {
-          // Delete old image
-          if (userExists.public_id) {
-            await cloudinary.uploader.destroy(userExists.public_id);
+        if (fields.username !== undefined) {
+          updates.username = normalizeUsername(fields.username);
+          if (!updates.username) {
+            return res.status(400).json({ msg: "Use 3–30 letters, numbers, or underscores for your username." });
           }
-
-          // Upload new image
-          const uploadedImage = await cloudinary.uploader.upload(
-            files.media.filepath,
-            {
-              folder: "PostVibe/Profiles",
-            },
-          );
-
-          await User.findByIdAndUpdate(
-            req.user._id,
-            {
-              profilePic: uploadedImage.secure_url,
-              public_id: uploadedImage.public_id,
-            },
-            { new: true },
-          );
+          if (await User.exists({ username: updates.username, _id: { $ne: req.user._id } })) {
+            return res.status(409).json({ msg: "That username is already taken." });
+          }
         }
 
-        // Send response only after everything succeeds
+        if (files.media) {
+          uploadedImage = await cloudinary.uploader.upload(files.media.filepath, { folder: "PostVibe/Profiles" });
+          updates.profilePic = uploadedImage.secure_url;
+          updates.public_id = uploadedImage.public_id;
+        }
+
+        previousUser = await User.findByIdAndUpdate(req.user._id, { $set: updates }, { runValidators: true })
+          .select("username public_id");
+        if (!previousUser) {
+          if (uploadedImage) await removeProfileImage(uploadedImage.public_id);
+          return res.status(404).json({ msg: "Profile unavailable." });
+        }
+        if (uploadedImage && previousUser.public_id && previousUser.public_id !== uploadedImage.public_id) {
+          await removeProfileImage(previousUser.public_id);
+        }
         return res.status(200).json({
           msg: "Profile updated successfully!",
+          username: updates.username ?? previousUser.username,
         });
       } catch (err) {
+        if (uploadedImage && !previousUser) await removeProfileImage(uploadedImage.public_id);
+        if (isUsernameConflict(err)) {
+          return res.status(409).json({ msg: "That username is already taken." });
+        }
         return res.status(400).json({
           msg: "Error updating profile!",
           err: err.message,
@@ -332,15 +329,22 @@ exports.updateProfile = async (req, res) => {
   }
 };
 
+const removeProfileImage = async (publicId) => {
+  try {
+    await cloudinary.uploader.destroy(publicId);
+  } catch (error) {
+    console.error("Could not remove profile image.", error.message);
+  }
+};
+
 exports.searchUser = async (req, res) => {
   try {
     const { query } = req.params;
-    const users = await User.find({
-      $or: [
-        { userName: { $regex: query, $options: "i" } },
-        { email: { $regex: query, $options: "i" } },
-      ],
-    });
+    const usernameQuery = { username: { $regex: query.startsWith("@") ? `^${query.slice(1)}` : query, $options: "i" } };
+    const filter = query.startsWith("@") ? usernameQuery : {
+      $or: [usernameQuery, { userName: { $regex: query, $options: "i" } }, { email: { $regex: query, $options: "i" } }],
+    };
+    const users = await User.find(filter).select("userName username bio profilePic followers");
     res.status(200).json({ msg: "Searched !", users });
   } catch (err) {
     res.status(400).json({ msg: "Error in searchUser !", err: err.message });

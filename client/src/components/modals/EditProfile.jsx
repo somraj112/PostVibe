@@ -1,225 +1,137 @@
-import {
-  Avatar,
-  Box,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
+import { Avatar, Dialog, DialogContent, DialogTitle, Stack, TextField, useMediaQuery } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
-import { RxCross2 } from "react-icons/rx";
+import { FiX } from "react-icons/fi";
 import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import { useUpdateProfileMutation } from "../../redux/service";
 import { editProfileModal } from "../../redux/slice";
-import {
-  useUpdateProfileMutation,
-} from "../../redux/service";
-import Loading from "../common/Loading";
-import { Bounce, toast } from "react-toastify";
+import "./AddPost.css";
 
 const EditProfile = () => {
-  const { openEditProfileModal, myInfo } = useSelector(
-    (state) => state.service,
-  );
-  const _700 = useMediaQuery("(min-width:700px)");
-
-  const [pic, setPic] = useState();
-  const [bio, setBio] = useState();
-
-  const imgRef = useRef();
+  const { openEditProfileModal, myInfo, darkMode } = useSelector((state) => state.service);
+  const isMobile = useMediaQuery("(max-width: 699px)");
   const dispatch = useDispatch();
+  const fileInput = useRef();
+  const [picture, setPicture] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [usernameDraft, setUsernameDraft] = useState(null);
+  const [bioDraft, setBioDraft] = useState(null);
+  const [error, setError] = useState(null);
+  const [updateProfile, { isLoading }] = useUpdateProfileMutation();
 
-  const [updateProfile, updateProfileData] = useUpdateProfileMutation();
-
-  const handlePhoto = () => {
-    imgRef.current.click();
-  };
-
-  const handleClose = () => {
-    dispatch(editProfileModal(false));
-  };
-
-  const handleUpdate = async () => {
-    if (pic || bio) {
-      const data = new FormData();
-      if (bio) {
-        data.append("text", bio);
-      }
-      if (pic) {
-        data.append("media", pic);
-      }
-      await updateProfile(data);
-    }
-    dispatch(editProfileModal(false));
-  };
+  const username = usernameDraft ?? myInfo?.username ?? "";
+  const bio = bioDraft ?? myInfo?.bio ?? "";
 
   useEffect(() => {
-    if (updateProfileData.isSuccess) {
-      toast.success(updateProfileData.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
+    if (!picture) {
+      setPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(picture);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [picture]);
+
+  const close = () => {
+    dispatch(editProfileModal(false));
+    setPicture(null);
+    setUsernameDraft(null);
+    setBioDraft(null);
+    setError(null);
+  };
+
+  const save = async (event) => {
+    event.preventDefault();
+    setError(null);
+    const data = new FormData();
+    const normalizedUsername = username.trim().toLowerCase();
+    if (usernameDraft !== null && normalizedUsername !== myInfo?.username) {
+      if (!/^[a-z0-9_]{3,30}$/.test(normalizedUsername)) {
+        setError({ field: "username", message: "Use 3–30 letters, numbers, or underscores." });
+        return;
+      }
+      data.append("username", normalizedUsername);
+    }
+    if (bioDraft !== null && bio !== (myInfo?.bio ?? "")) data.append("text", bio);
+    if (picture) data.append("media", picture);
+    if (data.keys().next().done) {
+      close();
+      return;
+    }
+
+    try {
+      const result = await updateProfile(data).unwrap();
+      if (data.has("username") && result.username !== normalizedUsername) {
+        setError({ field: "username", message: "Couldn’t save your username. Try again shortly." });
+        return;
+      }
+      toast.success(result.msg);
+      close();
+    } catch (error) {
+      setError({
+        field: data.has("username") && [400, 409].includes(error.status) ? "username" : null,
+        message: error.data?.msg || "Couldn’t update your profile. Try again.",
       });
     }
-    if (updateProfileData.isError) {
-      toast.error(updateProfileData.error.data.msg, {
-        position: "top-center",
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "colored",
-        transition: Bounce,
-      });
-    }
-  }, [updateProfileData.isError, updateProfileData.isSuccess]);
+  };
 
   return (
-    <>
-      <Dialog
-        open={openEditProfileModal}
-        onClose={handleClose}
-        fullWidth
-        fullScreen={_700 ? false : true}
-        slotProps={{
-          paper: {
-            sx: {
-              border: "1px solid #bdbdbd",
-              borderRadius: "12px",
-            },
-          },
-        }}
-      >
-        {updateProfileData.isLoading ? (
-          <Stack height={"60vh"}>
-            <Loading label="Saving profile…" />
+    <Dialog
+      open={openEditProfileModal}
+      onClose={isLoading ? undefined : close}
+      fullWidth
+      fullScreen={isMobile}
+      aria-labelledby="pv-edit-profile-title"
+      PaperProps={{ className: "pv-composer", "data-pv-theme": darkMode ? "dark" : "light" }}
+    >
+      <div className="pv-composer-header">
+        <DialogTitle id="pv-edit-profile-title">Edit profile</DialogTitle>
+        <button className="pv-icon-button" type="button" aria-label="Close" disabled={isLoading} onClick={close}>
+          <FiX aria-hidden="true" />
+        </button>
+      </div>
+      <DialogContent component="form" className="pv-composer-form" onSubmit={save} aria-busy={isLoading}>
+        <Stack spacing={2} sx={{
+          "& .MuiInputBase-root": { color: "var(--pv-text)" },
+          "& .MuiInputLabel-root:not(.Mui-error), & .MuiFormHelperText-root:not(.Mui-error)": { color: "var(--pv-muted)" },
+          "& .MuiOutlinedInput-root:not(.Mui-error) .MuiOutlinedInput-notchedOutline": { borderColor: "var(--pv-control-line)" },
+        }}>
+          <Stack alignItems="center" spacing={1}>
+            <Avatar className="pv-avatar" src={preview || myInfo?.profilePic} alt="" sx={{ width: 96, height: 96 }} />
+            <button className="pv-button pv-button-outline" type="button" disabled={isLoading} onClick={() => fileInput.current.click()}>
+              Change photo
+            </button>
+            <input
+              type="file"
+              hidden
+              accept="image/*"
+              ref={fileInput}
+              onChange={(event) => setPicture(event.target.files[0] ?? null)}
+            />
           </Stack>
-        ) : (
-          <>
-            <Box
-              position={"absolute"}
-              top={20}
-              right={20}
-              onClick={handleClose}
-            >
-              <RxCross2 size={28} className="image-icon" />
-            </Box>
-            <DialogTitle textAlign={"center"} mb={5}>
-              Edit Profile
-            </DialogTitle>
-            <DialogContent>
-              <Stack flexDirection={"column"} gap={1}>
-                <Avatar
-                  src={
-                    pic
-                      ? URL.createObjectURL(pic)
-                      : myInfo
-                        ? myInfo.profilePic
-                        : ""
-                  }
-                  alt={myInfo ? myInfo.userName : ""}
-                  sx={{ width: 96, height: 96, alignSelf: "center" }}
-                />
-                <Button
-                  size="large"
-                  sx={{
-                    border: "2px solid gray",
-                    borderRadius: "10px",
-                    width: 96,
-                    height: 40,
-                    alignSelf: "center",
-                    my: 2,
-                    ":hover": { cursor: "pointer" },
-                  }}
-                  onClick={handlePhoto}
-                >
-                  Change
-                </Button>
-                <input
-                  type="file"
-                  className="file-input"
-                  accept="image/*"
-                  ref={imgRef}
-                  onChange={(e) => setPic(e.target.files[0])}
-                />
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={"bold"}
-                  fontSize={"1.2rem"}
-                  my={2}
-                >
-                  Username
-                </Typography>
-                <input
-                  type="text"
-                  value={myInfo ? myInfo.userName : ""}
-                  readOnly
-                  className="text1"
-                />
-              </Stack>
-              <Stack flexDirection={"column"} gap={1}>
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={"bold"}
-                  fontSize={"1.2rem"}
-                  my={2}
-                >
-                  email
-                </Typography>
-                <input
-                  type="text"
-                  value={myInfo ? myInfo.email : ""}
-                  readOnly
-                  className="text1"
-                />
-              </Stack>
-              <Stack flexDirection={"column"} gap={1}>
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={"bold"}
-                  fontSize={"1.2rem"}
-                  my={2}
-                >
-                  Bio
-                </Typography>
-                <input
-                  type="text"
-                  className="text1"
-                  placeholder={myInfo ? myInfo.bio : ""}
-                  value={bio ? bio : ""}
-                  onChange={(e) => setBio(e.target.value)}
-                />
-              </Stack>
-              <Button
-                size="large"
-                sx={{
-                  border: "2px solid gray",
-                  borderRadius: "10px",
-                  bgcolor: "GrayText",
-                  color: "white",
-                  width: "100%",
-                  my: 2,
-                  fontSize: "1.2rem",
-                  ":hover": { cursor: "pointer", bgcolor: "gray" },
-                }}
-                onClick={handleUpdate}
-              >
-                {" "}
-                Update{" "}
-              </Button>
-            </DialogContent>
-          </>
-        )}
-      </Dialog>
-    </>
+          <TextField label="Display name" value={myInfo?.userName ?? ""} InputProps={{ readOnly: true }} />
+          <TextField
+            label="Username"
+            value={username}
+            onChange={(event) => {
+              setUsernameDraft(event.target.value);
+              if (error?.field === "username") setError(null);
+            }}
+            disabled={isLoading}
+            error={error?.field === "username"}
+            helperText={error?.field === "username" ? error.message : "3–30 letters, numbers, or underscores."}
+            autoComplete="off"
+            inputProps={{ autoCapitalize: "none", spellCheck: false }}
+          />
+          <TextField label="Email" value={myInfo?.email ?? ""} InputProps={{ readOnly: true }} />
+          <TextField label="Bio" value={bio} onChange={(event) => setBioDraft(event.target.value)} disabled={isLoading} multiline />
+          {error && !error.field && <p role="alert">{error.message}</p>}
+          <button className="pv-button pv-button-primary" type="submit" disabled={isLoading}>
+            {isLoading ? "Saving…" : "Save changes"}
+          </button>
+        </Stack>
+      </DialogContent>
+    </Dialog>
   );
 };
 

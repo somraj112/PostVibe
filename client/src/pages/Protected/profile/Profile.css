@@ -49,6 +49,17 @@
   white-space: pre-wrap;
 }
 
+.pv-profile-username {
+  margin-top: .15rem;
+  color: var(--pv-muted);
+  font-size: .9rem;
+}
+
+.pv-connections-list .pv-profile-username {
+  display: block;
+  font-weight: 400;
+}
+
 .pv-profile-connections {
   display: flex;
   flex-wrap: wrap;
